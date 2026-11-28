@@ -591,6 +591,40 @@
       },
       "infrastructure_failures": 0,
       "decision": "The revision remained below 0.3 and had no multi-app success. Re-review closed the parser findings but found false app selection for Gmail/URLs/dates and a short rating-action defect. Do not start full validation; fix and rerun."
+    },
+    {
+      "run_id": "20261128T053409-896774Z-895995a2a2c4",
+      "run_directory": "artifacts/issue6-investigation/runs/20261128T053409-896774Z-895995a2a2c4",
+      "candidate": "reviewed exact-default implementation",
+      "solution_commit": "46fea3b1b0fe8cca72fe0352521723eafca8e8ab",
+      "solution_overrides": "--log-level ERROR",
+      "population": "frozen dev confirmation",
+      "successes": 8,
+      "episodes": 24,
+      "success_rate": 0.3333333333333333,
+      "successes_by_scenario": {
+        "fac291d": 6,
+        "3ab5b8b": 0,
+        "383cbac": 1,
+        "530b157": 1
+      },
+      "incorrect_public_completions": 6,
+      "stopped_episodes": 10,
+      "AC2": {
+        "status": "accepted",
+        "precision": 1.0,
+        "recall": 0.625
+      },
+      "AC3": {
+        "status": "accepted",
+        "repeat_range": 0.0
+      },
+      "AC7": {
+        "status": "accepted",
+        "timely_rate": 1.0
+      },
+      "infrastructure_failures": 0,
+      "decision": "Spec AC3 is satisfied on the exact reviewed default revision. Start one unchanged full validation on commit 46fea3b. Partial evidence remains diagnostic."
     }
   ],
   "static_candidate_checks": {
@@ -703,7 +737,7 @@
       "README trailing-final wording",
       "controlled malformed-output exhaustion"
     ],
-    "review_fix_commit_pending": true,
+    "review_fix_commit_pending": false,
     "second_commit": "dbbeb5d0954d88e39423e986eec3f9282bd804e1",
     "second_verdict": "NO-PASS",
     "second_closed": [
@@ -716,6 +750,24 @@
     "second_remaining": [
       "Gmail/URI/date false app selection",
       "short Give-rating action form"
+    ],
+    "final_commit": "46fea3b1b0fe8cca72fe0352521723eafca8e8ab",
+    "final_verdict": "PASS",
+    "no_pass_items_remaining": 0,
+    "verification": [
+      "focused tests on Pydantic AI 2.66 and 2.74",
+      "Ruff and diff checks",
+      "wheel/source identity",
+      "both installed-wheel episodes"
     ]
+  },
+  "full_validation": {
+    "status": "started",
+    "solution_commit": "46fea3b1b0fe8cca72fe0352521723eafca8e8ab",
+    "solution_overrides": "--log-level ERROR",
+    "profile": "appworld",
+    "parallel_full_runs": 1,
+    "run_id": null,
+    "artifacts_location": null
   }
 }
