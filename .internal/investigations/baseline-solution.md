@@ -179,7 +179,7 @@ After bounded partial-validation experiments, the selected candidate combines ac
 - [x] Compare fenced-code decisions, correct action-first/marker parsing, and confirm the 240-second candidate at 4/6 train and 8/24 repeated dev with accepted AC2/AC3/AC7.
 - [x] Write `06-fenced-react-accuracy-general-spec.md` with explicit default, review, dev, and full-validation gates.
 - [x] Make fenced code and 240 seconds the default for `execute_code`, preserve structured output for other tools, pass the exact-default dev revision, complete independent review, and run full validation. Issue 6 achieved 0.30317; project acceptance still requires the constitution threshold.
-- [ ] Update PR evidence, pass CI on the final documentation head, and mark the implementation ready for human integration.
+- [x] Update PR evidence, pass CI on the final documentation head, and mark the implementation ready for human integration.
 - [ ] If later full evidence still shows many incorrect completions, compare one bounded public-evidence review before completion. Do not add planners or voting without direct evidence.
 - [x] Select the initial prompt/history/self-assessment design and create the implementation spec with explicit decision gates.
 - [x] Revalidate the independently reviewed/hardened revision on the repeated dev population.
