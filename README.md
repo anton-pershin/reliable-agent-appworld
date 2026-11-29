@@ -72,6 +72,8 @@ The authoritative protocol is the [agent-validation solution interface](https://
 
 ## Validation
 
+Full run `20261128T060940-798055Z-8ecd81cbbef6` measured overall success **0.30317** (191/630), satisfying issue #6's intermediate 0.3 target. AC2, AC3, and AC7 were accepted; AC1 remained valid rather than accepted because the project threshold is 0.95. The run completed without infrastructure failures and took 30.09 hours at validator concurrency 1. Small dev populations still contain source-filtering and multi-app failures, so public completion and aggregate repeat range must not be interpreted as proof of task correctness or per-task consistency. See `.internal/investigations/evidence/accuracy-issue6-full-result.json`.
+
 Use a running current validation service with the `appworld` profile. Discover its complete configuration and schema rather than copying thresholds or task catalogs into this repository:
 
 ```bash

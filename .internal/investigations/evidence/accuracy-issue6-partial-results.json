@@ -762,12 +762,16 @@
     ]
   },
   "full_validation": {
-    "status": "started",
+    "status": "completed",
     "solution_commit": "46fea3b1b0fe8cca72fe0352521723eafca8e8ab",
     "solution_overrides": "--log-level ERROR",
     "profile": "appworld",
     "parallel_full_runs": 1,
-    "run_id": null,
-    "artifacts_location": null
+    "run_id": "20261128T060940-798055Z-8ecd81cbbef6",
+    "artifacts_location": "/home/tony/reps/github/anton-pershin/gerry-please/.gerry-stage3/worktrees/wf_28e5cfa21ccc428a96e600dabc675445/artifacts/issue6-investigation/full-runs/20261128T060940-798055Z-8ecd81cbbef6",
+    "evidence": "accuracy-issue6-full-result.json",
+    "overall_success_rate": 0.30317460317460315,
+    "issue_6_target_satisfied": true,
+    "project_accepted": false
   }
 }
