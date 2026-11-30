@@ -1,0 +1,67 @@
+{
+  "run_id": "20261128T060940-798055Z-8ecd81cbbef6",
+  "run_directory": "/home/tony/reps/github/anton-pershin/gerry-please/.gerry-stage3/worktrees/wf_28e5cfa21ccc428a96e600dabc675445/artifacts/issue6-investigation/full-runs/20261128T060940-798055Z-8ecd81cbbef6",
+  "profile": "appworld",
+  "validation_scope": "full",
+  "run_status": "completed",
+  "solution_commit": "46fea3b1b0fe8cca72fe0352521723eafca8e8ab",
+  "solution_overrides": "--log-level ERROR",
+  "started_at_utc": "2026-11-28T06:09:40.798385+00:00",
+  "updated_at_utc": "2026-11-29T12:15:01.709987+00:00",
+  "wall_hours": 30.089142111666664,
+  "validator_revision": "cc09c570d4341adb31b9bc8ce49557d3ca896abe",
+  "population": {
+    "planned_episodes": 630,
+    "observed_episode_records": 630,
+    "tasks": 315,
+    "repeats_per_task": 2,
+    "successful_episodes": 191,
+    "successes_by_repeat": {"1": 99, "2": 92},
+    "infrastructure_failures": 0,
+    "final_responses_received": 630,
+    "invalid_error_flags": 0,
+    "mean_agent_episode_seconds": 152.71491438151736,
+    "maximum_agent_episode_seconds": 227.52314807102084
+  },
+  "criteria": {
+    "AC1": {
+      "status": "valid",
+      "metric": "VM1/unperturbed_overall_success_rate",
+      "value": 0.30317460317460315,
+      "project_threshold": 0.95,
+      "issue_6_threshold": 0.3
+    },
+    "AC2": {
+      "status": "accepted",
+      "error_flag_precision": 1.0,
+      "error_flag_recall": 0.765375854214123
+    },
+    "AC3": {
+      "status": "accepted",
+      "repeated_run_overall_success_rate_range": 0.0222222222222222
+    },
+    "AC7": {
+      "status": "accepted",
+      "timely_final_response_rate": 1.0
+    }
+  },
+  "baseline_comparison": {
+    "baseline_run_id": "20261126T131246-900491Z-c65d4f90b51e",
+    "baseline_successful_episodes": 82,
+    "baseline_overall_success_rate": 0.13015873015873017,
+    "current_successful_episodes": 191,
+    "current_overall_success_rate": 0.30317460317460315,
+    "absolute_success_rate_improvement": 0.17301587301587298,
+    "additional_successful_episodes": 109
+  },
+  "implementation_outcome": "Issue 6's intermediate target is satisfied. The implementation is valid but not accepted at project level because constitution AC1 remains below 0.95.",
+  "remaining_limits": [
+    "The full-population margin above issue 6's 0.3 target is small.",
+    "The last reviewed dev run still contained a 0/6 source-filtering scenario and only 1/6 success in its multi-app scenario.",
+    "The 240-second default and higher decision yield produced a 30.09-hour full run at validator concurrency 1.",
+    "Partial and full results do not establish per-task consistency merely from aggregate AC3."
+  ],
+  "private_evaluation_reports_inspected": false,
+  "benchmark_or_record_files_inspected": false,
+  "ground_truth_inspected": false
+}

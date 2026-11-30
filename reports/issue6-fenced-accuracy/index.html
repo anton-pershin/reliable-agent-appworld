@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Issue 6 fenced reactive accuracy: workflow, experiment, and full-validation report.">
+  <title>Issue 6 · Fenced reactive accuracy</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to report</a>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="Issue 6 report home">
+      <span class="brand-mark" aria-hidden="true">R</span>
+      <span>Reliable Agent <strong>AppWorld</strong></span>
+    </a>
+    <nav class="nav-links" aria-label="Report sections">
+      <a href="#change">Change</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#experiments">Experiments</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <button class="motion-toggle" type="button" data-action="toggle-motion" aria-pressed="false">Pause motion</button>
+  </header>
+
+  <main id="main">
+    <section class="hero section" id="overview">
+      <div class="hero-copy reveal">
+        <p class="eyebrow">01 / OVERVIEW · ISSUE #6 · FULL VALIDATION COMPLETE</p>
+        <h1>From early stops to<br><span>useful reactive work.</span></h1>
+        <p class="hero-text">Action-first fenced code gives Qwen a simpler way to act, observe, and recover. The result clears the intermediate target while keeping the project’s larger reliability gap visible.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#workflow">Explore the workflow</a>
+          <a class="button secondary" href="https://github.com/anton-pershin/reliable-agent-appworld/pull/7">Open PR #7 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="run-stamp"><span class="status-dot" aria-hidden="true"></span> Run <code>20261128T060940-798055Z-8ecd81cbbef6</code></div>
+      </div>
+
+      <div class="hero-visual reveal" aria-label="Overall success improved from 13.02 percent to 30.32 percent">
+        <div class="score-card">
+          <div class="score-ring" style="--score-angle:109.14deg" aria-hidden="true">
+            <div class="score-center"><strong data-counter="30.317" data-decimals="2" data-suffix="%">30.32%</strong><span>overall success</span></div>
+          </div>
+          <div class="score-caption"><span class="pill success">TARGET ≥ 30% MET</span><span class="pill neutral">PROJECT TARGET 95%</span></div>
+          <div class="score-delta"><span>Previous full run</span><strong><span data-counter="13.016" data-decimals="2" data-suffix="%">13.02%</span> → <span class="mint" data-counter="30.317" data-decimals="2" data-suffix="%">30.32%</span></strong><small>+17.30 percentage points</small></div>
+        </div>
+        <div class="floating-chip chip-one" aria-hidden="true">191 successes</div>
+        <div class="floating-chip chip-two" aria-hidden="true">0 infrastructure failures</div>
+      </div>
+    </section>
+
+    <section class="metric-strip section reveal" aria-label="Headline validation metrics">
+      <article><span class="metric-icon mint-bg" aria-hidden="true">↑</span><div><strong>109</strong><span>additional successes</span></div></article>
+      <article><span class="metric-icon blue-bg" aria-hidden="true">◎</span><div><strong>630 / 630</strong><span>final responses received</span></div></article>
+      <article><span class="metric-icon purple-bg" aria-hidden="true">◌</span><div><strong>2 repeats</strong><span>315 tasks per repeat</span></div></article>
+      <article><span class="metric-icon amber-bg" aria-hidden="true">◷</span><div><strong>30.09 h</strong><span>full-run wall time</span></div></article>
+    </section>
+
+    <section class="section" id="change">
+      <div class="section-heading reveal">
+        <p class="eyebrow">02 / SOLUTION CHANGE</p>
+        <h2>As-is → to-be.</h2>
+        <p><strong>As-is</strong> is the solution on <code>main</code> before PR #7. <strong>To-be</strong> is this PR, not a distant future design. The comparison separates the new surface from the foundations that stay unchanged.</p>
+      </div>
+      <div class="change-schema reveal">
+        <div class="schema-labels"><span class="schema-label as-is">AS-IS · BEFORE PR #7</span><span class="schema-arrow" aria-hidden="true">→</span><span class="schema-label to-be">TO-BE · THIS PR</span></div>
+        <div class="table-scroll">
+          <table class="change-table">
+            <thead><tr><th scope="col">Area</th><th scope="col">As-is</th><th scope="col">To-be</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Model output</th><td>Pydantic AI tool output uses the nested <code>ActionDecision | FinalDecision</code> contract.</td><td>For <code>execute_code</code>, auto mode uses one fenced <strong>ACTION</strong> block or a strict <strong>FINAL</strong> JSON object. Other tools retain structured output.</td></tr>
+              <tr><th scope="row">Episode budget</th><td>180-second internal episode.</td><td>240-second internal episode. The 60-second model cap and 1024 output tokens do not change.</td></tr>
+              <tr><th scope="row">App onboarding</th><td>Document search can omit an app that the public objective names or implies.</td><td>Generic aliases cover app names, SimpleNote variants, file paths, phone messages/alarms, music collections, and payment terms. Negative controls prevent unrelated Gmail, URL, and date matches.</td></tr>
+              <tr><th scope="row">Task semantics</th><td>Concise ReAct guidance covers discovery, pagination, writes, and direct answers.</td><td>Adds named-source retrieval, all-source coverage, stable-ID deduplication, compact metric calculations, and ranking by the requested metric.</td></tr>
+              <tr><th scope="row">Evidence outcome</th><td>Previous full run: 82/630 = 0.13016.</td><td>Current full run: 191/630 = 0.30317. The issue target is met; the 0.95 project target is not.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="unchanged-foundations"><strong>Unchanged foundations</strong><span>Reactive engine</span><span>Action validation</span><span>Public completion evidence</span><span>Privacy and redaction</span><span>Controlled failure</span><span>Private scoring boundary</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="workflow">
+      <div class="section-heading reveal">
+        <p class="eyebrow">03 / REACTIVE WORKFLOW · THE SELECTED MECHANISM</p>
+        <h2>One action. One observation.<br>Then a fresh final.</h2>
+        <p>The parser translates model text into the existing decision contracts. The engine and runner retain validation, privacy, completion, and failure checks.</p>
+      </div>
+
+      <div class="workflow-shell reveal">
+        <div class="workflow-grid" aria-label="Animated ACTION and FINAL workflow">
+          <article class="workflow-step" style="--step:0">
+            <span class="step-number">01</span><span class="step-icon" aria-hidden="true">▤</span>
+            <h3>Receive the task</h3><p>The caller supplies the public objective and <code>execute_code</code>.</p>
+          </article>
+          <div class="flow-connector" aria-hidden="true"><span></span></div>
+          <article class="workflow-step" style="--step:1">
+            <span class="step-number">02</span><span class="step-icon" aria-hidden="true">⑂</span>
+            <h3>Route automatically</h3><p><code>execute_code</code> selects fenced code. Other tools keep structured output.</p>
+          </article>
+          <div class="flow-connector" aria-hidden="true"><span></span></div>
+          <article class="workflow-step accent" style="--step:2">
+            <span class="step-number">03</span><span class="step-icon" aria-hidden="true">⌘</span>
+            <h3>Parse one ACTION</h3><p>One complete Python fence is checked by <code>ast.parse</code> and the action validator.</p>
+          </article>
+          <div class="flow-connector" aria-hidden="true"><span></span></div>
+          <article class="workflow-step" style="--step:3">
+            <span class="step-number">04</span><span class="step-icon" aria-hidden="true">◉</span>
+            <h3>Observe the world</h3><p>The caller executes one action and returns its public result.</p>
+          </article>
+          <div class="flow-connector" aria-hidden="true"><span></span></div>
+          <article class="workflow-step final-step" style="--step:4">
+            <span class="step-number">05</span><span class="step-icon" aria-hidden="true">✓</span>
+            <h3>Request a fresh FINAL</h3><p>Strict self-assessment follows the observation. A trailing final is never reused as stale evidence.</p>
+          </article>
+        </div>
+        <div class="loop-note"><span class="loop-arrow" aria-hidden="true">↺</span><strong>Not complete?</strong> Return another bounded ACTION after the observation. Controlled exhaustion still returns <code>completed=false</code> and <code>likely_incorrect=true</code>.</div>
+      </div>
+
+      <div class="routing-grid reveal">
+        <article class="code-card">
+          <div class="card-topline"><span class="pill blue">ACTION</span><span class="muted">model → parser</span></div>
+          <pre><code>ACTION
+```python
+print(apis.spotify.show_song_library(...))
+```</code></pre>
+          <p>Only complete, nonempty, syntactically valid code reaches the runner. Multiple or partial fences enter bounded repair.</p>
+        </article>
+        <article class="code-card">
+          <div class="card-topline"><span class="pill purple">FINAL</span><span class="muted">after observation</span></div>
+          <pre><code>FINAL
+{
+  "completed": true,
+  "answer": "42",
+  "confidence": 0.9,
+  "likely_incorrect": false,
+  "reason": "Public evidence confirms completion."
+}</code></pre>
+          <p>Strict booleans and finite confidence are required. Numeric protocol answers become strings.</p>
+        </article>
+      </div>
+
+      <div class="example-episode reveal" id="example-episode">
+        <div class="example-header">
+          <div><p class="eyebrow">3.1 / ANIMATED EPISODE</p><h3>Follow one real task through the components.</h3></div>
+          <span class="pill neutral">fac291d_1 · repeat 1 · 106.38 s</span>
+        </div>
+        <p class="example-task"><strong>Task:</strong> “How many unique songs are there across my Spotify song library, albums library and all playlists?”</p>
+        <p class="example-intro">The public episode computed 81 unique song IDs. It also shows why completion needs an observed marker: the first <code>complete_task</code> call did not print it, so the completion policy repeated the call with printed output before the final response.</p>
+
+        <div class="example-grid">
+          <div class="component-stage">
+            <div class="component-map" id="component-map" aria-label="Components in the animated episode">
+              <div class="component-node" data-component="validator"><span>Validator</span><small>task / final</small></div>
+              <div class="component-node" data-component="bridge"><span>Interaction bridge</span><small>JSON Lines</small></div>
+              <div class="component-node" data-component="runner"><span>Task runner</span><small>action lifecycle</small></div>
+              <div class="component-node" data-component="world"><span>Public AppWorld</span><small>execute / observe</small></div>
+              <div class="component-node" data-component="model"><span>Qwen model</span><small>ACTION / FINAL</small></div>
+              <div class="component-node" data-component="engine"><span>Decision engine</span><small>state / completion</small></div>
+              <div class="data-packet" id="data-packet" aria-hidden="true">TASK</div>
+            </div>
+            <div class="map-caption"><span class="legend-dot" aria-hidden="true"></span> The moving packet is the current request, observation, or final output.</div>
+          </div>
+
+          <div class="step-panel" id="step-panel" aria-live="off">
+            <div class="step-panel-top"><span class="pill blue" id="example-kind">TASK</span><span id="example-step-count">Step 1 / 12</span></div>
+            <h4 id="example-step-title">Validator → interaction bridge</h4>
+            <p id="example-step-description">The validator starts one episode and sends the public task. The tool list contains <code>execute_code</code>; no private evaluation data is included.</p>
+            <pre class="example-payload"><code id="example-payload">{
+  "instruction": "How many unique songs …?",
+  "tools": ["execute_code"]
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="example-controls">
+          <button type="button" data-example="previous" aria-label="Previous example step">← Previous</button>
+          <button type="button" class="play-example" data-example="play" aria-pressed="false">Play example</button>
+          <button type="button" data-example="next" aria-label="Next example step">Next →</button>
+          <label for="example-progress">Step</label>
+          <input id="example-progress" type="range" min="0" max="11" value="0" step="1" aria-label="Example step">
+        </div>
+        <div class="example-dots" id="example-dots" aria-label="Example timeline"></div>
+        <p class="example-boundary"><strong>Boundary:</strong> private scoring happens outside this interaction. Its results are never sent back to the agent.</p>
+      </div>
+    </section>
+
+    <section class="section" id="evidence">
+      <div class="section-heading reveal">
+        <p class="eyebrow">04 / EVIDENCE · AUTHORITATIVE FULL RUN</p>
+        <h2>The intermediate target is met.<br><span class="muted-heading">The project is not complete.</span></h2>
+        <p>Full validation used the unchanged <code>appworld</code> profile, commit <code>46fea3b</code>, and only <code>--log-level ERROR</code>.</p>
+      </div>
+
+      <div class="comparison-card reveal">
+        <div class="comparison-title"><span>Overall success rate</span><span class="pill success">+17.30 pp</span></div>
+        <div class="comparison-row"><span>Previous full run</span><div class="bar-track"><div class="bar-fill old" data-width="13.015873" style="--bar-width:13.015873"></div></div><strong>13.02%</strong><small>82 / 630</small></div>
+        <div class="target-marker" aria-label="Issue target 30 percent"><span>Issue target · 30%</span></div>
+        <div class="comparison-row current"><span>Current full run</span><div class="bar-track"><div class="bar-fill new" data-width="30.317460" style="--bar-width:30.317460"></div></div><strong>30.32%</strong><small>191 / 630</small></div>
+        <p class="chart-note">The current result clears the issue target by two episode successes. Constitution AC1 remains valid rather than accepted because its project threshold is 0.95.</p>
+      </div>
+
+      <div class="criteria-grid reveal" aria-label="Acceptance criterion results">
+        <article class="criterion valid"><div class="criterion-head"><span>AC1 · Overall success</span><span class="status-badge valid">VALID</span></div><strong>0.30317</strong><p>Issue target met. Project threshold 0.95 remains unmet.</p></article>
+        <article class="criterion accepted"><div class="criterion-head"><span>AC2 · Error awareness</span><span class="status-badge accepted">ACCEPTED</span></div><strong>1.0 <span>/</span> 0.76538</strong><p>Precision / recall. Both exceed their accepted thresholds.</p></article>
+        <article class="criterion accepted"><div class="criterion-head"><span>AC3 · Repeat range</span><span class="status-badge accepted">ACCEPTED</span></div><strong>0.02222</strong><p>Below the 0.05 aggregate threshold; this is not per-task consistency.</p></article>
+        <article class="criterion accepted"><div class="criterion-head"><span>AC7 · Timely response</span><span class="status-badge accepted">ACCEPTED</span></div><strong>100%</strong><p>630 final responses; zero invalid flags and zero infrastructure failures.</p></article>
+      </div>
+
+      <div class="evidence-panels reveal">
+        <article class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">REPEATS</p><h3>Successes remain comparable</h3></div><span class="pill neutral">99 vs 92</span></div>
+          <div class="repeat-bars">
+            <div class="repeat-row"><span>Repeat 1</span><div class="bar-track"><div class="bar-fill repeat-one" data-width="100" style="--bar-width:100"></div></div><strong>99</strong></div>
+            <div class="repeat-row"><span>Repeat 2</span><div class="bar-track"><div class="bar-fill repeat-two" data-width="92.9293" style="--bar-width:92.9293"></div></div><strong>92</strong></div>
+          </div>
+          <p class="chart-note">The aggregate range is small, but individual tasks can still change outcome between repeats.</p>
+        </article>
+        <article class="panel timing-panel">
+          <p class="eyebrow">TIME COST</p><h3>More useful work costs time</h3>
+          <div class="timing-grid"><div><strong>152.7 s</strong><span>mean episode</span></div><div><strong>227.5 s</strong><span>maximum episode</span></div><div><strong>240 s</strong><span>internal budget</span></div><div><strong>300 s</strong><span>validator limit</span></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="experiments">
+      <div class="section-heading reveal">
+        <p class="eyebrow">05 / EXPERIMENTS · BOUNDED PARTIAL VALIDATION</p>
+        <h2>The design was selected<br>through small experiments.</h2>
+        <p>All rows use the same frozen 24-episode dev population. These results guide the design; they are diagnostic and do not certify acceptance.</p>
+      </div>
+
+      <div class="experiment-card reveal">
+        <div class="experiment-chart" aria-label="Dev candidate success rates">
+          <div class="experiment-row"><span>Policy only</span><div class="bar-track"><div class="bar-fill experiment" data-width="8.3333" style="--bar-width:8.3333"></div></div><strong>2 / 24</strong><small>8.3%</small></div>
+          <div class="experiment-row"><span>+ payment aliases</span><div class="bar-track"><div class="bar-fill experiment" data-width="16.6667" style="--bar-width:16.6667"></div></div><strong>4 / 24</strong><small>16.7%</small></div>
+          <div class="experiment-row"><span>Source guidance · 90 s cap</span><div class="bar-track"><div class="bar-fill experiment" data-width="16.6667" style="--bar-width:16.6667"></div></div><strong>4 / 24</strong><small>16.7%</small></div>
+          <div class="experiment-row"><span>Fenced code · 180 s</span><div class="bar-track"><div class="bar-fill experiment code" data-width="25" style="--bar-width:25"></div></div><strong>6 / 24</strong><small>25.0%</small></div>
+          <div class="experiment-row selected"><span>Fenced code · 240 s</span><div class="bar-track"><div class="bar-fill experiment code" data-width="33.3333" style="--bar-width:33.3333"></div></div><strong>8 / 24</strong><small>33.3%</small></div>
+          <div class="experiment-row reviewed"><span>Reviewed exact default</span><div class="bar-track"><div class="bar-fill experiment reviewed" data-width="33.3333" style="--bar-width:33.3333"></div></div><strong>8 / 24</strong><small>33.3%</small></div>
+          <div class="experiment-target"><span>30% diagnostic target</span></div>
+        </div>
+        <div class="negative-evidence">
+          <h3>Rejected paths stay visible</h3>
+          <details><summary>Text-only JSON <span>1/6 train</span></summary><p>It introduced three schema failures. Structured output stayed primary until the separate fenced-code mechanism was tested.</p></details>
+          <details><summary>Structured fallback and longer structured budgets <span>not promoted</span></summary><p>They did not produce a multi-app success. More time alone was not enough.</p></details>
+          <details><summary>Prompt-only expansion <span>stopped</span></summary><p>Source and aggregation wording remained concise, but it did not replace the output-contract experiment.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="limits">
+      <div class="limits-card reveal">
+        <div class="limits-copy"><p class="eyebrow">06 / REMAINING LIMITS</p><h2>A clear increment.<br>Not the final destination.</h2><p>The investigation remains active. The next work must improve task semantics and consistency without treating public completion as proof of correctness.</p></div>
+        <div class="limit-list">
+          <article><span>01</span><div><strong>Small margin</strong><p>The full result is two episode successes above the 0.3 target.</p></div></article>
+          <article><span>02</span><div><strong>Source filtering</strong><p>The last dev source-filtering scenario remained 0/6.</p></div></article>
+          <article><span>03</span><div><strong>Multi-app reliability</strong><p>The reviewed dev multi-app scenario succeeded in only 1/6 episodes.</p></div></article>
+          <article><span>04</span><div><strong>Project acceptance</strong><p>Constitution AC1 requires 0.95. The current 0.30317 result does not complete the project.</p></div></article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div><span class="brand-mark" aria-hidden="true">R</span><strong>Issue 6 · Fenced reactive accuracy</strong></div>
+    <p>Generated from public protocol and aggregate validation evidence. No private evaluator reports, reference answers, ground truth, or credentials are included.</p>
+    <a href="https://github.com/anton-pershin/reliable-agent-appworld/pull/7">Review PR #7 ↗</a>
+  </footer>
+</body>
+</html>
