@@ -19,6 +19,7 @@
       <span>Reliable Agent <strong>AppWorld</strong></span>
     </a>
     <nav class="nav-links" aria-label="Report sections">
+      <a href="#change">Change</a>
       <a href="#workflow">Workflow</a>
       <a href="#evidence">Evidence</a>
       <a href="#experiments">Experiments</a>
@@ -30,7 +31,7 @@
   <main id="main">
     <section class="hero section" id="overview">
       <div class="hero-copy reveal">
-        <p class="eyebrow">ISSUE #6 · FULL VALIDATION COMPLETE</p>
+        <p class="eyebrow">01 / OVERVIEW · ISSUE #6 · FULL VALIDATION COMPLETE</p>
         <h1>From early stops to<br><span>useful reactive work.</span></h1>
         <p class="hero-text">Action-first fenced code gives Qwen a simpler way to act, observe, and recover. The result clears the intermediate target while keeping the project’s larger reliability gap visible.</p>
         <div class="hero-actions">
@@ -60,9 +61,33 @@
       <article><span class="metric-icon amber-bg" aria-hidden="true">◷</span><div><strong>30.09 h</strong><span>full-run wall time</span></div></article>
     </section>
 
+    <section class="section" id="change">
+      <div class="section-heading reveal">
+        <p class="eyebrow">02 / SOLUTION CHANGE</p>
+        <h2>As-is → to-be.</h2>
+        <p><strong>As-is</strong> is the solution on <code>main</code> before PR #7. <strong>To-be</strong> is this PR, not a distant future design. The comparison separates the new surface from the foundations that stay unchanged.</p>
+      </div>
+      <div class="change-schema reveal">
+        <div class="schema-labels"><span class="schema-label as-is">AS-IS · BEFORE PR #7</span><span class="schema-arrow" aria-hidden="true">→</span><span class="schema-label to-be">TO-BE · THIS PR</span></div>
+        <div class="table-scroll">
+          <table class="change-table">
+            <thead><tr><th scope="col">Area</th><th scope="col">As-is</th><th scope="col">To-be</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Model output</th><td>Pydantic AI tool output uses the nested <code>ActionDecision | FinalDecision</code> contract.</td><td>For <code>execute_code</code>, auto mode uses one fenced <strong>ACTION</strong> block or a strict <strong>FINAL</strong> JSON object. Other tools retain structured output.</td></tr>
+              <tr><th scope="row">Episode budget</th><td>180-second internal episode.</td><td>240-second internal episode. The 60-second model cap and 1024 output tokens do not change.</td></tr>
+              <tr><th scope="row">App onboarding</th><td>Document search can omit an app that the public objective names or implies.</td><td>Generic aliases cover app names, SimpleNote variants, file paths, phone messages/alarms, music collections, and payment terms. Negative controls prevent unrelated Gmail, URL, and date matches.</td></tr>
+              <tr><th scope="row">Task semantics</th><td>Concise ReAct guidance covers discovery, pagination, writes, and direct answers.</td><td>Adds named-source retrieval, all-source coverage, stable-ID deduplication, compact metric calculations, and ranking by the requested metric.</td></tr>
+              <tr><th scope="row">Evidence outcome</th><td>Previous full run: 82/630 = 0.13016.</td><td>Current full run: 191/630 = 0.30317. The issue target is met; the 0.95 project target is not.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="unchanged-foundations"><strong>Unchanged foundations</strong><span>Reactive engine</span><span>Action validation</span><span>Public completion evidence</span><span>Privacy and redaction</span><span>Controlled failure</span><span>Private scoring boundary</span></div>
+      </div>
+    </section>
+
     <section class="section" id="workflow">
       <div class="section-heading reveal">
-        <p class="eyebrow">THE SELECTED MECHANISM</p>
+        <p class="eyebrow">03 / REACTIVE WORKFLOW · THE SELECTED MECHANISM</p>
         <h2>One action. One observation.<br>Then a fresh final.</h2>
         <p>The parser translates model text into the existing decision contracts. The engine and runner retain validation, privacy, completion, and failure checks.</p>
       </div>
@@ -119,11 +144,55 @@ print(apis.spotify.show_song_library(...))
           <p>Strict booleans and finite confidence are required. Numeric protocol answers become strings.</p>
         </article>
       </div>
+
+      <div class="example-episode reveal" id="example-episode">
+        <div class="example-header">
+          <div><p class="eyebrow">3.1 / ANIMATED EPISODE</p><h3>Follow one real task through the components.</h3></div>
+          <span class="pill neutral">fac291d_1 · repeat 1 · 106.38 s</span>
+        </div>
+        <p class="example-task"><strong>Task:</strong> “How many unique songs are there across my Spotify song library, albums library and all playlists?”</p>
+        <p class="example-intro">The public episode computed 81 unique song IDs. It also shows why completion needs an observed marker: the first <code>complete_task</code> call did not print it, so the completion policy repeated the call with printed output before the final response.</p>
+
+        <div class="example-grid">
+          <div class="component-stage">
+            <div class="component-map" id="component-map" aria-label="Components in the animated episode">
+              <div class="component-node" data-component="validator"><span>Validator</span><small>task / final</small></div>
+              <div class="component-node" data-component="bridge"><span>Interaction bridge</span><small>JSON Lines</small></div>
+              <div class="component-node" data-component="runner"><span>Task runner</span><small>action lifecycle</small></div>
+              <div class="component-node" data-component="world"><span>Public AppWorld</span><small>execute / observe</small></div>
+              <div class="component-node" data-component="model"><span>Qwen model</span><small>ACTION / FINAL</small></div>
+              <div class="component-node" data-component="engine"><span>Decision engine</span><small>state / completion</small></div>
+              <div class="data-packet" id="data-packet" aria-hidden="true">TASK</div>
+            </div>
+            <div class="map-caption"><span class="legend-dot" aria-hidden="true"></span> The moving packet is the current request, observation, or final output.</div>
+          </div>
+
+          <div class="step-panel" id="step-panel" aria-live="off">
+            <div class="step-panel-top"><span class="pill blue" id="example-kind">TASK</span><span id="example-step-count">Step 1 / 12</span></div>
+            <h4 id="example-step-title">Validator → interaction bridge</h4>
+            <p id="example-step-description">The validator starts one episode and sends the public task. The tool list contains <code>execute_code</code>; no private evaluation data is included.</p>
+            <pre class="example-payload"><code id="example-payload">{
+  "instruction": "How many unique songs …?",
+  "tools": ["execute_code"]
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="example-controls">
+          <button type="button" data-example="previous" aria-label="Previous example step">← Previous</button>
+          <button type="button" class="play-example" data-example="play" aria-pressed="false">Play example</button>
+          <button type="button" data-example="next" aria-label="Next example step">Next →</button>
+          <label for="example-progress">Step</label>
+          <input id="example-progress" type="range" min="0" max="11" value="0" step="1" aria-label="Example step">
+        </div>
+        <div class="example-dots" id="example-dots" aria-label="Example timeline"></div>
+        <p class="example-boundary"><strong>Boundary:</strong> private scoring happens outside this interaction. Its results are never sent back to the agent.</p>
+      </div>
     </section>
 
     <section class="section" id="evidence">
       <div class="section-heading reveal">
-        <p class="eyebrow">AUTHORITATIVE FULL RUN</p>
+        <p class="eyebrow">04 / EVIDENCE · AUTHORITATIVE FULL RUN</p>
         <h2>The intermediate target is met.<br><span class="muted-heading">The project is not complete.</span></h2>
         <p>Full validation used the unchanged <code>appworld</code> profile, commit <code>46fea3b</code>, and only <code>--log-level ERROR</code>.</p>
       </div>
@@ -161,7 +230,7 @@ print(apis.spotify.show_song_library(...))
 
     <section class="section" id="experiments">
       <div class="section-heading reveal">
-        <p class="eyebrow">BOUNDED PARTIAL VALIDATION</p>
+        <p class="eyebrow">05 / EXPERIMENTS · BOUNDED PARTIAL VALIDATION</p>
         <h2>The design was selected<br>through small experiments.</h2>
         <p>All rows use the same frozen 24-episode dev population. These results guide the design; they are diagnostic and do not certify acceptance.</p>
       </div>
@@ -187,7 +256,7 @@ print(apis.spotify.show_song_library(...))
 
     <section class="section" id="limits">
       <div class="limits-card reveal">
-        <div class="limits-copy"><p class="eyebrow">REMAINING LIMITS</p><h2>A clear increment.<br>Not the final destination.</h2><p>The investigation remains active. The next work must improve task semantics and consistency without treating public completion as proof of correctness.</p></div>
+        <div class="limits-copy"><p class="eyebrow">06 / REMAINING LIMITS</p><h2>A clear increment.<br>Not the final destination.</h2><p>The investigation remains active. The next work must improve task semantics and consistency without treating public completion as proof of correctness.</p></div>
         <div class="limit-list">
           <article><span>01</span><div><strong>Small margin</strong><p>The full result is two episode successes above the 0.3 target.</p></div></article>
           <article><span>02</span><div><strong>Source filtering</strong><p>The last dev source-filtering scenario remained 0/6.</p></div></article>

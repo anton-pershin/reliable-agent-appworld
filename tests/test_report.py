@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -72,3 +73,42 @@ def test_report_motion_and_workflow_accessibility_controls_exist():
     assert all("--bar-width" in line for line in html.splitlines() if "data-width=" in line)
     assert "IntersectionObserver" in javascript
     assert "fetch(" not in javascript
+
+
+def test_report_has_numbered_sections_and_as_is_to_be_schema():
+    html = (REPORT / "index.html").read_text()
+
+    for section in (
+        "01 / OVERVIEW",
+        "02 / SOLUTION CHANGE",
+        "03 / REACTIVE WORKFLOW",
+        "04 / EVIDENCE",
+        "05 / EXPERIMENTS",
+        "06 / REMAINING LIMITS",
+    ):
+        assert section in html
+    assert "As-is → to-be." in html
+    assert "AS-IS · BEFORE PR #7" in html
+    assert "TO-BE · THIS PR" in html
+    assert "Unchanged foundations" in html
+
+
+def test_animated_example_has_components_controls_and_twelve_public_steps():
+    html = (REPORT / "index.html").read_text()
+    javascript = (REPORT / "app.js").read_text()
+
+    assert "fac291d_1" in html
+    assert "How many unique songs are there across my Spotify" in html
+    assert 'data-example="previous"' in html
+    assert 'data-example="play"' in html
+    assert 'data-example="next"' in html
+    assert 'id="example-progress" type="range" min="0" max="11"' in html
+    for component in ("validator", "bridge", "runner", "engine", "model", "world"):
+        assert f'data-component="{component}"' in html
+    transitions = re.findall(r'from: "([^"]+)", to: "([^"]+)"', javascript)
+    assert len(transitions) == 12
+    allowed = {"validator", "bridge", "runner", "engine", "model", "world"}
+    assert all(source in allowed and target in allowed for source, target in transitions)
+    assert 'The deferred final is not released yet.' in javascript
+    assert '"answer": "81"' in javascript
+    assert "window.setInterval" in javascript
