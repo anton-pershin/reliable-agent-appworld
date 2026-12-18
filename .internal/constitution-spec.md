@@ -61,9 +61,9 @@ Manual.
 
 ### 3. Acceptance criteria
 
-An external validation service evaluates each implementation against FR1–FR2 and NFR1 and NFR5. The implementation is accepted only when all these requirements are satisfied. Preferences in Section 2.3 are not acceptance criteria.
+An external validation service evaluates each implementation against FR1–FR2 and NFR1 and NFR5. The implementation is accepted for a model configuration only when all requirements are satisfied under that configuration's registered profile. Preferences in Section 2.3 are not acceptance criteria.
 
-Use an already running HTTP validation service at a supplied base URL. The `appworld` registered profile is authoritative for project-level acceptance.
+Use an already running HTTP validation service at a supplied base URL. The `appworld` profile is authoritative for the initial reference configuration using self-hosted `qwen/qwen3.5-9b`. The `appworld_qwen3_6_27b` profile is authoritative for `qwen3.6-27b` and determines project-level acceptance. Each registered model profile fixes its model and acceptance-relevant generation settings.
 
 #### Configuration discovery
 
@@ -81,7 +81,7 @@ Send `POST /validate` with `Content-Type: application/json` and this payload:
 }
 ```
 
-`repo` and `commit` identify the exact implementation. `solution_overrides` supplies execution configuration overrides; it is optional and defaults to an empty string. Full validation uses the active registered profile unchanged and rejects inline configuration.
+`repo` and `commit` identify the exact implementation. `solution_overrides` supplies execution configuration overrides; it is optional and defaults to an empty string. Full validation uses the active registered profile unchanged and rejects inline configuration. For a registered model profile, the service rejects overrides that conflict with the model or acceptance-relevant generation settings fixed by that profile.
 
 #### Partial validation
 
@@ -129,7 +129,7 @@ Each criterion has one of three statuses:
 
 A metric that could not be computed has `computation_status` set to `failed_to_compute`, `computed_value` set to `null`, and an explanation in `error_message`. A computed metric has `acceptance_status` set to `accepted` or `rejected` and includes the applicable threshold or expected value.
 
-Only a completed full-validation response from the unchanged authoritative `appworld` profile with every criterion in scope accepted certifies an accepted implementation. The project is complete only after that accepted implementation is integrated into the solution's main branch.
+Only a completed full-validation response from an unchanged registered model profile with every criterion in scope accepted certifies acceptance for that model configuration. The `appworld_qwen3_6_27b` result determines project-level acceptance; the `appworld` result provides reference evidence and does not block project completion. The project is complete only after an implementation accepted through `appworld_qwen3_6_27b` is integrated into the solution's main branch.
 
 Append every completed, failed, or aborted full-validation run to `.internal/validation-results.md`, recording its run ID, related spec when applicable, solution commit, run status, and the returned `artifacts_location`. Never replace an earlier run entry. Partial runs do not belong in this history. Historical results produced before the run-aware contract remain in `.internal/validation-results-old.md`.
 
