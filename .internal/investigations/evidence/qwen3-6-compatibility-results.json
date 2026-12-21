@@ -1,0 +1,76 @@
+{
+  "observed_on": "2026-12-20",
+  "profile": "appworld_qwen3_6_27b",
+  "validation_scope": "partial",
+  "validator_commit": "78ec88b4e038f6b5bcebbb12b2f81db864b01015",
+  "solution_commit": "acf77183d09f5013d76e38f8ed2b6a304fa1f943",
+  "model": "openai:qwen3.6-27b",
+  "serving": {
+    "server": "huawei-29-58",
+    "vllm_version": "0.30.0",
+    "local_endpoint": "http://127.0.0.1:19010/v1",
+    "connection": "local Python TCP bridge spawning remote nc through an ordinary SSH shell because SSH TCP forwarding is administratively prohibited"
+  },
+  "task_id": "82e2fac_1",
+  "runs": [
+    {
+      "run_id": "20261220T024756-291839Z-2ea57abbc31c",
+      "run_directory": "/home/tony/reps/github/anton-pershin/agent-validation/artifacts/runs/20261220T024756-291839Z-2ea57abbc31c",
+      "repeats": 1,
+      "solution_overrides": "--log-level INFO",
+      "run_status": "completed",
+      "successful_episodes": 0,
+      "observed_episode_records": 1,
+      "infrastructure_failures": 0,
+      "criteria": {
+        "AC1": {"status": "valid", "overall_success_rate": 0.0},
+        "AC2": {"status": "accepted"},
+        "AC7": {"status": "accepted"}
+      },
+      "episode": {
+        "action_attempts": 4,
+        "elapsed_seconds": 226.43897545710206,
+        "completed": false,
+        "success": false,
+        "final_response_received": true,
+        "likely_incorrect": true,
+        "reason": "Controlled stop after TimeoutError"
+      }
+    },
+    {
+      "run_id": "20261220T025430-305421Z-49987f02816d",
+      "run_directory": "/home/tony/reps/github/anton-pershin/agent-validation/artifacts/runs/20261220T025430-305421Z-49987f02816d",
+      "repeats": 2,
+      "solution_overrides": "--log-level INFO --episode-timeout-seconds 600 --model-timeout-seconds 150 --decision-reserve-seconds 60 --final-response-reserve-seconds 30",
+      "run_status": "completed",
+      "successful_episodes": 2,
+      "observed_episode_records": 2,
+      "infrastructure_failures": 0,
+      "criteria": {
+        "AC1": {"status": "accepted", "overall_success_rate": 1.0},
+        "AC2": {"status": "accepted"},
+        "AC3": {"status": "accepted", "repeated_run_overall_success_rate_range": 0.0},
+        "AC7": {"status": "accepted"}
+      },
+      "episodes": [
+        {
+          "repeat": 1,
+          "action_attempts": 7,
+          "elapsed_seconds": 289.3360777674243,
+          "completed": true,
+          "success": true
+        },
+        {
+          "repeat": 2,
+          "action_attempts": 7,
+          "elapsed_seconds": 215.8430097931996,
+          "completed": true,
+          "success": true
+        }
+      ]
+    }
+  ],
+  "interpretation": "The current solution and per-model validator are compatible with Qwen3.6-27B. Default 240/60-second budgets stopped the first task before completion; longer non-fixed budgets allowed both repeats to solve it. These two partial runs are compatibility diagnostics, not population-level quality or acceptance evidence. No full validation was started.",
+  "private_evaluation_reports_inspected": false,
+  "ground_truth_inspected": false
+}

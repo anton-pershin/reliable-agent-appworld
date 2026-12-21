@@ -1,0 +1,66 @@
+{
+  "run_id": "20261220T033859-309435Z-33d01e5453ef",
+  "run_directory": "/home/tony/reps/github/anton-pershin/agent-validation/artifacts/runs/20261220T033859-309435Z-33d01e5453ef",
+  "profile": "appworld_qwen3_6_27b",
+  "validation_scope": "full",
+  "run_status": "completed",
+  "solution_commit": "acf77183d09f5013d76e38f8ed2b6a304fa1f943",
+  "validator_commit": "78ec88b4e038f6b5bcebbb12b2f81db864b01015",
+  "model": "openai:qwen3.6-27b",
+  "solution_overrides": "--log-level INFO --episode-timeout-seconds 600 --model-timeout-seconds 150 --decision-reserve-seconds 60 --final-response-reserve-seconds 30",
+  "started_at_utc": "2026-12-20T03:38:59.309742+00:00",
+  "updated_at_utc": "2026-12-21T21:33:30.671016+00:00",
+  "wall_hours": 41.9086,
+  "population": {
+    "planned_episodes": 630,
+    "observed_episode_records": 630,
+    "tasks": 315,
+    "repeats_per_task": 2,
+    "successful_episodes": 157,
+    "overall_success_rate": 0.2492063492063492,
+    "successes_by_repeat": {"1": 71, "2": 86},
+    "infrastructure_failures": 0,
+    "final_responses_received": 630,
+    "invalid_error_flags": 0,
+    "mean_agent_episode_seconds": 216.218,
+    "maximum_agent_episode_seconds": 571.96
+  },
+  "criteria": {
+    "AC1": {
+      "status": "valid",
+      "metric": "VM1/unperturbed_overall_success_rate",
+      "value": 0.2492063492063492,
+      "threshold": 0.95
+    },
+    "AC2": {
+      "status": "valid",
+      "error_flag_precision": 1.0,
+      "error_flag_recall": 0.3298097251585624,
+      "precision_threshold": 0.8,
+      "recall_threshold": 0.5
+    },
+    "AC3": {
+      "status": "accepted",
+      "repeated_run_overall_success_rate_range": 0.04761904761904759,
+      "threshold": 0.05
+    },
+    "AC7": {
+      "status": "accepted",
+      "timely_final_response_rate": 1.0,
+      "threshold": 0.95
+    }
+  },
+  "historical_reference": {
+    "run_id": "20261128T060940-798055Z-8ecd81cbbef6",
+    "model": "qwen/qwen3.5-9b",
+    "solution_commit": "46fea3b1b0fe8cca72fe0352521723eafca8e8ab",
+    "successful_episodes": 191,
+    "overall_success_rate": 0.30317460317460315,
+    "error_flag_recall": 0.765375854214123,
+    "repeated_run_overall_success_rate_range": 0.0222222222222222,
+    "note": "The current solution source is unchanged from this historical revision except for later documentation, reports, and tests. Model, timeout configuration, validator profile, and run date differ, so this is context rather than a controlled model comparison."
+  },
+  "implementation_outcome": "Valid but not accepted. AC1 remains below 0.95 and AC2 recall is below 0.5. AC3 and AC7 are accepted. The full run completed without infrastructure failures.",
+  "private_evaluation_reports_inspected": false,
+  "ground_truth_inspected": false
+}
