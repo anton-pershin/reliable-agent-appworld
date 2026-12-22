@@ -205,16 +205,8 @@ def _successful_read_counts(state: TaskState) -> Counter:
             continue
         if not attempt.results or not all(result.status == "ok" for result in attempt.results):
             continue
-        if not all(
-            isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Expr))
-            for statement in tree.body
-        ):
-            counts.clear()
-            continue
         for signature, is_read in _definite_api_calls(tree):
             if signature is None:
-                if not is_read:
-                    counts.clear()
                 continue
             if is_read:
                 counts[signature] += 1
@@ -235,10 +227,7 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
     calls = _definite_api_calls(tree)
     reads = [signature for signature, is_read in calls if is_read and signature is not None]
     ambiguous = any(signature is None for signature, _ in calls)
-    simple_statements = all(
-        isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Expr)) for statement in tree.body
-    )
-    if simple_statements and reads and not ambiguous and all(is_read for _, is_read in calls):
+    if reads and not ambiguous and all(is_read for _, is_read in calls):
         read_counts = _successful_read_counts(state)
         if all(read_counts[signature] >= 2 for signature in reads):
             state.validation_feedback.append(

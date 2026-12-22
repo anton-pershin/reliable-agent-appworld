@@ -587,6 +587,30 @@ def test_repeated_read_guard_ignores_dynamic_and_expanded_arguments() -> None:
     appworld_validate_action(expanded_state, action(expanded_two))
 
 
+def test_repeated_read_warning_survives_control_flow_and_unrelated_calls() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    state = TaskState(task=task())
+    state.record_attempt(completed_read_attempt("call-1", code))
+    state.record_attempt(completed_read_attempt("call-2", code))
+    state.record_attempt(
+        completed_read_attempt(
+            "call-3",
+            "from datetime import datetime\ncurrent_date = DateTime.now()\nfor item in []:\n    print(item)",
+        )
+    )
+    decision = action(code)
+    appworld_validate_action(state, decision)
+    assert_repeated_read_warning(state, decision, code)
+
+    compound_state = TaskState(task=task())
+    compound_state.record_attempt(completed_read_attempt("call-1", code))
+    compound_state.record_attempt(completed_read_attempt("call-2", code))
+    compound = "note = apis.simple_note.show_note(note_id=1)\nfor key in note:\n    print(key)"
+    compound_decision = action(compound)
+    appworld_validate_action(compound_state, compound_decision)
+    assert_repeated_read_warning(compound_state, compound_decision, compound)
+
+
 def test_repeated_read_guard_ignores_unexecuted_reads_and_login() -> None:
     code = "print(apis.simple_note.show_note(note_id=1))"
     dead_code = f"if False:\n    {code}"
