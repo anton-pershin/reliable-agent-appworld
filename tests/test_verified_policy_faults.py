@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import io
 import json
+from contextlib import redirect_stdout
 from typing import Literal
 
 import pytest
@@ -436,8 +438,11 @@ def test_action_policy_reuses_cached_observation_for_third_identical_read() -> N
 
     cached_code = decision.action.arguments["code"]
     assert "apis.simple_note.show_note" not in cached_code
-    assert "Reusing prior public observations" in cached_code
-    assert "public observation" in cached_code
+    assert_cached_read(decision)
+    stdout = io.StringIO()
+    with redirect_stdout(stdout):
+        exec(cached_code, {})
+    assert "public observation" in stdout.getvalue()
 
 
 async def test_engine_reuses_cached_observation_without_validation_failure() -> None:
@@ -500,12 +505,56 @@ def test_repeated_read_guard_defers_to_compound_actions() -> None:
     )
 
 
+def test_cached_read_requires_unambiguous_single_read_output() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    combined = f"{code}\nprint(apis.venmo.show_transactions(page_index=0))"
+    state = TaskState(task=task())
+    state.record_attempt(completed_read_attempt("call-1", combined))
+    state.record_attempt(completed_read_attempt("call-2", combined))
+    decision = action(code)
+
+    appworld_validate_action(state, decision)
+
+    assert decision.action.arguments["code"] == code
+
+
+def test_cached_read_never_replays_sensitive_api_output() -> None:
+    code = "password_map = apis.supervisor.show_account_passwords()"
+    state = TaskState(task=task())
+    for index in range(2):
+        attempt = completed_read_attempt(f"call-{index + 1}", code)
+        attempt.results[0].observation["output"] = "SECRET-PASSWORD"
+        state.record_attempt(attempt)
+    decision = action(code)
+
+    appworld_validate_action(state, decision)
+
+    assert decision.action.arguments["code"] == code
+    assert "SECRET-PASSWORD" not in decision.action.arguments["code"]
+
+
+def test_cached_read_preserves_full_observation() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    state = TaskState(task=task())
+    for index in range(2):
+        attempt = completed_read_attempt(f"call-{index + 1}", code)
+        attempt.results[0].observation["output"] = "x" * 7000
+        state.record_attempt(attempt)
+    decision = action(code)
+
+    appworld_validate_action(state, decision)
+
+    assert "x" * 7000 in decision.action.arguments["code"]
+
+
 def test_repeated_read_guard_ignores_dynamic_and_expanded_arguments() -> None:
     dynamic = "print(apis.venmo.show_transactions(page_index=page_index))"
     dynamic_state = TaskState(task=task())
     dynamic_state.record_attempt(completed_read_attempt("call-1", dynamic))
     dynamic_state.record_attempt(completed_read_attempt("call-2", dynamic))
-    appworld_validate_action(dynamic_state, action(dynamic))
+    decision = action(dynamic)
+    appworld_validate_action(dynamic_state, decision)
+    assert decision.action.arguments["code"] == dynamic
 
     expanded_one = "print(apis.simple_note.show_note(**{'note_id': 1}))"
     expanded_two = "print(apis.simple_note.show_note(**{'note_id': 2}))"

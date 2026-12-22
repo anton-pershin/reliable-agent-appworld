@@ -197,6 +197,14 @@ def _attempt_public_output(attempt) -> str:
     return "\n".join(str(result.observation.get("output", "")) for result in attempt.results)
 
 
+def _cache_output_allowed(signature: tuple) -> bool:
+    app_name, api_name = signature[0], signature[1]
+    if app_name == "supervisor":
+        return False
+    sensitive_terms = ("password", "login", "account", "token", "credential")
+    return not any(term in api_name.lower() for term in sensitive_terms)
+
+
 def _successful_read_history(state: TaskState) -> tuple[Counter, dict[tuple, str]]:
     counts: Counter = Counter()
     outputs: dict[tuple, str] = {}
@@ -217,7 +225,8 @@ def _successful_read_history(state: TaskState) -> tuple[Counter, dict[tuple, str
             counts.clear()
             outputs.clear()
             continue
-        for signature, is_read in _definite_api_calls(tree):
+        calls = _definite_api_calls(tree)
+        for signature, is_read in calls:
             if signature is None:
                 if not is_read:
                     counts.clear()
@@ -225,7 +234,8 @@ def _successful_read_history(state: TaskState) -> tuple[Counter, dict[tuple, str
                 continue
             if is_read:
                 counts[signature] += 1
-                outputs[signature] = _attempt_public_output(attempt)
+                if len(calls) == 1 and _cache_output_allowed(signature):
+                    outputs[signature] = _attempt_public_output(attempt)
             elif signature[1] not in {"login", "complete_task"}:
                 counts.clear()
                 outputs.clear()
@@ -249,13 +259,15 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
     )
     if simple_statements and reads and not ambiguous and all(is_read for _, is_read in calls):
         read_counts, read_outputs = _successful_read_history(state)
-        if all(read_counts[signature] >= 2 for signature in reads):
+        if all(
+            read_counts[signature] >= 2 and signature in read_outputs for signature in reads
+        ):
             lines = [
                 "Reusing prior public observations because these reads already succeeded twice. "
                 "Use them and persistent variables instead of repeating reads; proceed with a new action or completion."
             ]
             for signature in dict.fromkeys(reads):
-                output = read_outputs.get(signature, "")[:6000]
+                output = read_outputs[signature]
                 lines.append(f"Prior result from {signature[0]}.{signature[1]}:\n{output}")
             decision.action.arguments["code"] = "\n".join(f"print({line!r})" for line in lines)
     try:
