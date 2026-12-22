@@ -548,6 +548,24 @@ def test_cached_read_rejects_additional_stdout() -> None:
     assert decision.action.arguments["code"] == code
 
 
+def test_cached_read_rejects_print_keyword_output() -> None:
+    direct = "print(apis.simple_note.show_note(note_id=1), end=access_token)"
+    direct_state = TaskState(task=task())
+    direct_state.record_attempt(completed_read_attempt("call-1", direct))
+    direct_state.record_attempt(completed_read_attempt("call-2", direct))
+    direct_decision = action(direct)
+    appworld_validate_action(direct_state, direct_decision)
+    assert direct_decision.action.arguments["code"] == direct
+
+    assigned = "note = apis.simple_note.show_note(note_id=1)\nprint(note, end=access_token)"
+    assigned_state = TaskState(task=task())
+    assigned_state.record_attempt(completed_read_attempt("call-1", assigned))
+    assigned_state.record_attempt(completed_read_attempt("call-2", assigned))
+    assigned_decision = action(assigned)
+    appworld_validate_action(assigned_state, assigned_decision)
+    assert assigned_decision.action.arguments["code"] == assigned
+
+
 def test_cached_read_allows_assignment_followed_by_print_of_same_variable() -> None:
     code = "note = apis.simple_note.show_note(note_id=1)\nprint(note)"
     state = TaskState(task=task())

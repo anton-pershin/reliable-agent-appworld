@@ -216,6 +216,7 @@ def _has_isolated_read_output(tree: ast.Module, calls: list[tuple[tuple | None, 
             and isinstance(statement.value, ast.Call)
             and isinstance(statement.value.func, ast.Name)
             and statement.value.func.id == "print"
+            and not statement.value.keywords
             and len(statement.value.args) == 1
             and isinstance(statement.value.args[0], ast.Call)
         )
@@ -229,6 +230,8 @@ def _has_isolated_read_output(tree: ast.Module, calls: list[tuple[tuple | None, 
     if not isinstance(second, ast.Expr) or not isinstance(second.value, ast.Call):
         return False
     if not isinstance(second.value.func, ast.Name) or second.value.func.id != "print":
+        return False
+    if second.value.keywords:
         return False
     return (
         len(second.value.args) == 1
