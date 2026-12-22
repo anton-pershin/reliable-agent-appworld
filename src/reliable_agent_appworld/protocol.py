@@ -9,7 +9,6 @@ import os
 import re
 import sys
 import time
-from collections import Counter
 from collections.abc import Sequence
 from typing import BinaryIO, TypeVar
 
@@ -141,82 +140,8 @@ _CREDENTIAL_NAME = re.compile(
 )
 
 
-_READ_API_PREFIXES = ("show_", "search_", "list_", "get_")
-
-
-def _api_call(node: ast.AST) -> tuple[tuple | None, bool] | None:
-    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
-        return None
-    function = node.func
-    receiver = function.value
-    if not isinstance(receiver, ast.Attribute) or not isinstance(receiver.value, ast.Name):
-        return None
-    if receiver.value.id != "apis":
-        return None
-    is_read = function.attr.startswith(_READ_API_PREFIXES)
-    if any(isinstance(argument, ast.Starred) for argument in node.args) or any(
-        keyword.arg is None for keyword in node.keywords
-    ):
-        return None, is_read
-    try:
-        arguments = tuple(repr(ast.literal_eval(argument)) for argument in node.args)
-        keywords = tuple(
-            sorted(
-                (keyword.arg, repr(ast.literal_eval(keyword.value)))
-                for keyword in node.keywords
-                if keyword.arg != "access_token"
-            )
-        )
-    except (TypeError, ValueError):
-        return None, is_read
-    return (receiver.attr, function.attr, arguments, keywords), is_read
-
-
-def _definite_api_calls(tree: ast.Module) -> list[tuple[tuple | None, bool]]:
-    calls = []
-    for statement in tree.body:
-        if isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Expr)):
-            expression = statement.value
-        else:
-            continue
-        if expression is None:
-            continue
-        candidates = expression.args if (
-            isinstance(expression, ast.Call)
-            and isinstance(expression.func, ast.Name)
-            and expression.func.id == "print"
-        ) else [expression]
-        for candidate in candidates:
-            call = _api_call(candidate)
-            if call is not None:
-                calls.append(call)
-    return calls
-
-
-def _successful_read_counts(state: TaskState) -> Counter:
-    counts: Counter = Counter()
-    for attempt in state.attempts:
-        code = attempt.action.arguments.get("code")
-        if not isinstance(code, str):
-            continue
-        try:
-            tree = ast.parse(code)
-        except SyntaxError:
-            continue
-        if not attempt.results or not all(result.status == "ok" for result in attempt.results):
-            continue
-        for signature, is_read in _definite_api_calls(tree):
-            if signature is None:
-                continue
-            if is_read:
-                counts[signature] += 1
-            elif signature[1] not in {"login", "complete_task"}:
-                counts.clear()
-    return counts
-
-
 def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None:
-    """Reject unsafe code and warn on repeated successful reads."""
+    """Reject invalid action-only completion, raw-requester, and credential-printing code."""
     code = decision.action.arguments.get("code")
     if not isinstance(code, str):
         return
@@ -224,16 +149,6 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
         tree = ast.parse(code)
     except SyntaxError:
         return
-    calls = _definite_api_calls(tree)
-    reads = [signature for signature, is_read in calls if is_read and signature is not None]
-    ambiguous = any(signature is None for signature, _ in calls)
-    if reads and not ambiguous and all(is_read for _, is_read in calls):
-        read_counts = _successful_read_counts(state)
-        if all(read_counts[signature] >= 2 for signature in reads):
-            state.validation_feedback.append(
-                "Repeated read-only API calls already succeeded twice. Use prior observations "
-                "and persistent variables instead of repeating reads; proceed with a new action or completion."
-            )
     try:
         public_input = json.loads(state.task.input)
         objective = public_input.get("instruction")
