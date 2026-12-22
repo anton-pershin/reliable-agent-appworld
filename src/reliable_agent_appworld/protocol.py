@@ -205,6 +205,38 @@ def _cache_output_allowed(signature: tuple) -> bool:
     return not any(term in api_name.lower() for term in sensitive_terms)
 
 
+def _has_isolated_read_output(tree: ast.Module, calls: list[tuple[tuple | None, bool]]) -> bool:
+    if len(calls) != 1 or calls[0][0] is None or not calls[0][1]:
+        return False
+    statements = tree.body
+    if len(statements) == 1:
+        statement = statements[0]
+        return (
+            isinstance(statement, ast.Expr)
+            and isinstance(statement.value, ast.Call)
+            and isinstance(statement.value.func, ast.Name)
+            and statement.value.func.id == "print"
+            and len(statement.value.args) == 1
+            and isinstance(statement.value.args[0], ast.Call)
+        )
+    if len(statements) != 2:
+        return False
+    first, second = statements
+    if not isinstance(first, ast.Assign) or len(first.targets) != 1:
+        return False
+    if not isinstance(first.targets[0], ast.Name) or not isinstance(first.value, ast.Call):
+        return False
+    if not isinstance(second, ast.Expr) or not isinstance(second.value, ast.Call):
+        return False
+    if not isinstance(second.value.func, ast.Name) or second.value.func.id != "print":
+        return False
+    return (
+        len(second.value.args) == 1
+        and isinstance(second.value.args[0], ast.Name)
+        and second.value.args[0].id == first.targets[0].id
+    )
+
+
 def _successful_read_history(state: TaskState) -> tuple[Counter, dict[tuple, str]]:
     counts: Counter = Counter()
     outputs: dict[tuple, str] = {}
@@ -234,7 +266,7 @@ def _successful_read_history(state: TaskState) -> tuple[Counter, dict[tuple, str
                 continue
             if is_read:
                 counts[signature] += 1
-                if len(calls) == 1 and _cache_output_allowed(signature):
+                if _has_isolated_read_output(tree, calls) and _cache_output_allowed(signature):
                     outputs[signature] = _attempt_public_output(attempt)
             elif signature[1] not in {"login", "complete_task"}:
                 counts.clear()

@@ -533,6 +533,33 @@ def test_cached_read_never_replays_sensitive_api_output() -> None:
     assert "SECRET-PASSWORD" not in decision.action.arguments["code"]
 
 
+def test_cached_read_rejects_additional_stdout() -> None:
+    code = (
+        "print(apis.simple_note.show_note(note_id=1))\n"
+        "print(data)"
+    )
+    state = TaskState(task=task())
+    state.record_attempt(completed_read_attempt("call-1", code))
+    state.record_attempt(completed_read_attempt("call-2", code))
+    decision = action(code)
+
+    appworld_validate_action(state, decision)
+
+    assert decision.action.arguments["code"] == code
+
+
+def test_cached_read_allows_assignment_followed_by_print_of_same_variable() -> None:
+    code = "note = apis.simple_note.show_note(note_id=1)\nprint(note)"
+    state = TaskState(task=task())
+    state.record_attempt(completed_read_attempt("call-1", code))
+    state.record_attempt(completed_read_attempt("call-2", code))
+    decision = action(code)
+
+    appworld_validate_action(state, decision)
+
+    assert_cached_read(decision)
+
+
 def test_cached_read_preserves_full_observation() -> None:
     code = "print(apis.simple_note.show_note(note_id=1))"
     state = TaskState(task=task())
