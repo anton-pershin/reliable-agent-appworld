@@ -6,7 +6,7 @@ from typing import Literal
 import pytest
 from pydantic_ai.exceptions import RunTimedOut
 from pydantic_ai.models.function import FunctionModel
-from test_model_engine_runner import QueueModel, action, config, final, logger, task
+from test_model_engine_runner import QueueModel, action, config, events, final, logger, task
 
 from reliable_agent_appworld.contracts import (
     ActionAttempt,
@@ -427,6 +427,81 @@ def test_action_policy_rejects_third_identical_successful_read_without_write() -
 
     with pytest.raises(ValueError, match="Repeated read"):
         appworld_validate_action(state, action(code))
+
+
+async def test_engine_recovers_after_repeated_read_feedback() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    state = TaskState(task=task())
+    state.record_attempt(completed_read_attempt("call-1", code))
+    state.record_attempt(completed_read_attempt("call-2", code))
+    cfg = config(output_retries=1)
+    event_logger, stream = logger(cfg)
+    engine = DecisionEngine(
+        cfg,
+        QueueModel(action(code), action("print('Use prior observations')")),
+        event_logger,
+        action_check=appworld_validate_action,
+    )
+
+    result = await engine.next_decision(state, 30)
+
+    assert isinstance(result, ActionDecision)
+    assert result.action.arguments["code"] == "print('Use prior observations')"
+    assert any("Repeated read" in item for item in state.validation_feedback)
+    assert sum(event["event"] == "action_validation_failed" for event in events(stream)) == 1
+
+
+def test_repeated_read_guard_ignores_dynamic_and_expanded_arguments() -> None:
+    dynamic = "print(apis.venmo.show_transactions(page_index=page_index))"
+    dynamic_state = TaskState(task=task())
+    dynamic_state.record_attempt(completed_read_attempt("call-1", dynamic))
+    dynamic_state.record_attempt(completed_read_attempt("call-2", dynamic))
+    appworld_validate_action(dynamic_state, action(dynamic))
+
+    expanded_one = "print(apis.simple_note.show_note(**{'note_id': 1}))"
+    expanded_two = "print(apis.simple_note.show_note(**{'note_id': 2}))"
+    expanded_state = TaskState(task=task())
+    expanded_state.record_attempt(completed_read_attempt("call-1", expanded_one))
+    expanded_state.record_attempt(completed_read_attempt("call-2", expanded_one))
+    appworld_validate_action(expanded_state, action(expanded_two))
+
+
+def test_repeated_read_guard_ignores_unexecuted_reads_and_login() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    dead_code = f"if False:\n    {code}"
+    dead_state = TaskState(task=task())
+    dead_state.record_attempt(completed_read_attempt("call-1", dead_code))
+    dead_state.record_attempt(completed_read_attempt("call-2", dead_code))
+    appworld_validate_action(dead_state, action(code))
+
+    login_state = TaskState(task=task())
+    login_state.record_attempt(completed_read_attempt("call-1", code))
+    login_state.record_attempt(completed_read_attempt("call-2", code))
+    login_state.record_attempt(
+        completed_read_attempt(
+            "call-3", "session = apis.spotify.login(username='u', password='p')"
+        )
+    )
+    with pytest.raises(ValueError, match="Repeated read"):
+        appworld_validate_action(login_state, action(code))
+
+
+def test_repeated_read_guard_requires_successful_ordered_mutation() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    write = "apis.venmo.like_transaction(transaction_id=1)"
+    failed_write = TaskState(task=task())
+    failed_write.record_attempt(completed_read_attempt("call-1", code))
+    failed_write.record_attempt(completed_read_attempt("call-2", code))
+    failed_write.record_attempt(completed_read_attempt("call-3", write, status="error"))
+    with pytest.raises(ValueError, match="Repeated read"):
+        appworld_validate_action(failed_write, action(code))
+
+    read_then_write = TaskState(task=task())
+    for index in range(2):
+        read_then_write.record_attempt(
+            completed_read_attempt(f"call-{index + 1}", f"{code}\n{write}")
+        )
+    appworld_validate_action(read_then_write, action(code))
 
 
 def test_repeated_read_guard_allows_second_new_and_paginated_reads() -> None:
