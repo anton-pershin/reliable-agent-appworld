@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from typing import Literal
 
 import pytest
 from pydantic_ai.exceptions import RunTimedOut
@@ -406,6 +407,69 @@ def test_action_policy_rejects_starred_action_only_arguments() -> None:
             state,
             action("print(apis.supervisor.complete_task(*answers))"),
         )
+
+
+def completed_read_attempt(
+    call_id: str, code: str, *, status: Literal["ok", "error"] = "ok"
+) -> ActionAttempt:
+    return ActionAttempt(
+        call_id=call_id,
+        action=ActionRequest(name="execute_code", arguments={"code": code}),
+        results=[ActionResult(status=status, observation={"output": "public observation"})],
+    )
+
+
+def test_action_policy_rejects_third_identical_successful_read_without_write() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    state = TaskState(task=task())
+    state.record_attempt(completed_read_attempt("call-1", code))
+    state.record_attempt(completed_read_attempt("call-2", code))
+
+    with pytest.raises(ValueError, match="Repeated read"):
+        appworld_validate_action(state, action(code))
+
+
+def test_repeated_read_guard_allows_second_new_and_paginated_reads() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    second = TaskState(task=task())
+    second.record_attempt(completed_read_attempt("call-1", code))
+    appworld_validate_action(second, action(code))
+
+    different = TaskState(task=task())
+    different.record_attempt(completed_read_attempt("call-1", code))
+    different.record_attempt(completed_read_attempt("call-2", code))
+    appworld_validate_action(different, action("print(apis.simple_note.show_note(note_id=2))"))
+    appworld_validate_action(
+        different,
+        action(
+            "print(apis.simple_note.show_note(note_id=1))\n"
+            "print(apis.venmo.show_transactions(page_index=0))"
+        ),
+    )
+
+    paginated = TaskState(task=task())
+    page_zero = "print(apis.venmo.show_transactions(page_index=0))"
+    paginated.record_attempt(completed_read_attempt("call-1", page_zero))
+    paginated.record_attempt(completed_read_attempt("call-2", page_zero))
+    appworld_validate_action(
+        paginated, action("print(apis.venmo.show_transactions(page_index=1))")
+    )
+
+
+def test_repeated_read_guard_resets_after_write_and_ignores_failed_reads() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    after_write = TaskState(task=task())
+    after_write.record_attempt(completed_read_attempt("call-1", code))
+    after_write.record_attempt(completed_read_attempt("call-2", code))
+    after_write.record_attempt(
+        completed_read_attempt("call-3", "print(apis.venmo.like_transaction(transaction_id=1))")
+    )
+    appworld_validate_action(after_write, action(code))
+
+    failed = TaskState(task=task())
+    failed.record_attempt(completed_read_attempt("call-1", code, status="error"))
+    failed.record_attempt(completed_read_attempt("call-2", code, status="error"))
+    appworld_validate_action(failed, action(code))
 
 
 def test_action_policy_allows_none_or_direct_answer_as_required() -> None:

@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 from collections.abc import Sequence
 from typing import BinaryIO, TypeVar
 
@@ -140,8 +141,50 @@ _CREDENTIAL_NAME = re.compile(
 )
 
 
+_READ_API_PREFIXES = ("show_", "search_", "list_", "get_")
+
+
+def _api_call(node: ast.AST) -> tuple[tuple, bool] | None:
+    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+        return None
+    function = node.func
+    receiver = function.value
+    if not isinstance(receiver, ast.Attribute) or not isinstance(receiver.value, ast.Name):
+        return None
+    if receiver.value.id != "apis":
+        return None
+    arguments = tuple(ast.dump(argument) for argument in node.args)
+    keywords = tuple(
+        sorted(
+            (keyword.arg, ast.dump(keyword.value))
+            for keyword in node.keywords
+            if keyword.arg is not None and keyword.arg != "access_token"
+        )
+    )
+    signature = (receiver.attr, function.attr, arguments, keywords)
+    return signature, function.attr.startswith(_READ_API_PREFIXES)
+
+
+def _successful_read_counts(state: TaskState) -> Counter:
+    counts: Counter = Counter()
+    for attempt in state.attempts:
+        code = attempt.action.arguments.get("code")
+        if not isinstance(code, str):
+            continue
+        try:
+            tree = ast.parse(code)
+        except SyntaxError:
+            continue
+        calls = [call for node in ast.walk(tree) if (call := _api_call(node)) is not None]
+        if any(not is_read for _, is_read in calls):
+            counts.clear()
+        if attempt.results and all(result.status == "ok" for result in attempt.results):
+            counts.update(signature for signature, is_read in calls if is_read)
+    return counts
+
+
 def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None:
-    """Reject invalid action-only completion, raw-requester, and credential-printing code."""
+    """Reject invalid completion, repeated-read, raw-requester, and credential-printing code."""
     code = decision.action.arguments.get("code")
     if not isinstance(code, str):
         return
@@ -149,6 +192,15 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
         tree = ast.parse(code)
     except SyntaxError:
         return
+    calls = [call for node in ast.walk(tree) if (call := _api_call(node)) is not None]
+    reads = [signature for signature, is_read in calls if is_read]
+    if reads and all(is_read for _, is_read in calls):
+        read_counts = _successful_read_counts(state)
+        if all(read_counts[signature] >= 2 for signature in reads):
+            raise ValueError(
+                "Repeated read-only API calls already succeeded twice without an intervening "
+                "write; use prior observations and persistent variables instead of repeating reads"
+            )
     try:
         public_input = json.loads(state.task.input)
         objective = public_input.get("instruction")
