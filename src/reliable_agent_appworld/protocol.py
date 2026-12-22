@@ -142,7 +142,6 @@ _CREDENTIAL_NAME = re.compile(
 
 def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None:
     """Reject obvious raw-requester and credential-printing code before execution."""
-    del state
     code = decision.action.arguments.get("code")
     if not isinstance(code, str):
         return
@@ -150,6 +149,31 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
         tree = ast.parse(code)
     except SyntaxError:
         return
+    try:
+        public_input = json.loads(state.task.input)
+        objective = public_input.get("instruction")
+    except (json.JSONDecodeError, AttributeError):
+        objective = None
+    if isinstance(objective, str) and not _objective_requests_answer(objective):
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+                continue
+            function = node.func
+            if function.attr != "complete_task" or not isinstance(function.value, ast.Attribute):
+                continue
+            supervisor = function.value
+            if supervisor.attr != "supervisor" or not isinstance(supervisor.value, ast.Name):
+                continue
+            if supervisor.value.id != "apis":
+                continue
+            for keyword in node.keywords:
+                if keyword.arg == "answer" and not (
+                    isinstance(keyword.value, ast.Constant) and keyword.value.value is None
+                ):
+                    raise ValueError(
+                        "Action-only objectives must call complete_task() without an answer "
+                        "argument; omit answer or use answer=None"
+                    )
     for node in ast.walk(tree):
         if isinstance(node, ast.Import) and any(
             alias.name == "apis" for alias in node.names
