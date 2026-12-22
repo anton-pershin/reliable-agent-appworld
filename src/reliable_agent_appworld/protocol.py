@@ -288,6 +288,9 @@ if relation_context and "phone" in access_tokens:
         contact_page_index += 1
     print("Public contacts and relationships:")
     for contact in phone_contacts:
+        relationship_text = str(contact.get("relationships", [])).lower()
+        if relation_terms and not any(term in relationship_text for term in relation_terms):
+            continue
         print({
             "name": (contact.get("first_name"), contact.get("last_name")),
             "email": contact.get("email"),
@@ -301,6 +304,22 @@ file_path_hint = {repr(file_path_hint)}
 phone_message_hint = {repr(phone_message_hint)}
 print("Objective:", objective)
 
+def response_fields(value):
+    if isinstance(value, dict):
+        return {{key: response_fields(item) for key, item in value.items()}}
+    if isinstance(value, list):
+        return [response_fields(value[0])] if value else []
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, int):
+        return "integer"
+    if isinstance(value, float):
+        return "number"
+    if value is None:
+        return "null"
+    return "string"
+
+
 def compact_doc(doc):
     if not isinstance(doc, dict) or "api_name" not in doc:
         return doc
@@ -312,7 +331,7 @@ def compact_doc(doc):
             (p.get("name"), p.get("type"), p.get("required"), p.get("description"), p.get("constraints"))
             for p in doc.get("parameters", [])
         ],
-        "success_response": doc.get("response_schemas", {{}}).get("success"),
+        "success_fields": response_fields(doc.get("response_schemas", {{}}).get("success")),
     }}
 
 docs = apis.api_docs.search_api_docs(query=objective, page_index=0, page_limit=10)
@@ -354,7 +373,11 @@ if phone_message_hint and "phone" not in mentioned:
     mentioned.append("phone")
 if mentioned:
     app_names = mentioned
-relation_context = any(word in objective_lower for word in ("roommate", "family", "friend", "coworker", "sibling", "parent", "spouse", "wife", "husband"))
+relation_terms = {{
+    word for word in ("roommate", "family", "friend", "coworker", "sibling", "parent", "spouse", "wife", "husband")
+    if word in objective_lower
+}}
+relation_context = bool(relation_terms)
 if relation_context:
     if "phone" not in app_names:
         app_names.append("phone")

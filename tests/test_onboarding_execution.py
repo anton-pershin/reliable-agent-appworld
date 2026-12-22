@@ -265,6 +265,16 @@ def assert_no_private_output(output: str) -> None:
         assert token_for(app_name) not in output
 
 
+def test_bootstrap_compacts_response_schemas_but_retains_fields():
+    apis = FakePublicAPIs(docs_app_names=("venmo",))
+
+    _, output = execute_onboarding("Check Venmo.", apis)
+
+    assert "success_fields" in output
+    assert "success_response" not in output
+    assert "access_token" in output
+
+
 def test_relevant_app_alias_filter_avoids_unrelated_logins():
     apis = FakePublicAPIs(docs_app_names=("file_system", "gmail", "spotify"))
 
@@ -381,6 +391,29 @@ def test_relationship_task_authenticates_phone_and_prefetches_compact_contacts()
     assert "contact_id" not in output
     assert "RAW-CONTACT-PRIVATE-NOTE" not in output
     assert_no_private_output(output)
+
+
+def test_relationship_bootstrap_prints_only_relevant_contacts():
+    unrelated = {
+        "contact_id": 18,
+        "first_name": "Other",
+        "last_name": "Person",
+        "email": "other@example.test",
+        "phone_number": "+1-555-010-3333",
+        "relationships": ["family"],
+    }
+    apis = FakePublicAPIs(
+        docs_app_names=("venmo",), contacts_response=CONTACTS + [unrelated]
+    )
+
+    namespace, output = execute_onboarding(
+        "Find my roommate's contact details so I can pay them with Venmo.", apis
+    )
+
+    assert "contact_id': 18" in str(namespace["phone_contacts"])
+    assert "Riley" in output
+    assert "Other" not in output
+    assert "other@example.test" not in output
 
 
 def test_failed_contact_prefetch_never_prints_raw_payload_or_secrets():
