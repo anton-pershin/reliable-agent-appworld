@@ -1,0 +1,36 @@
+{
+  "run_id": "20261222T222542-397651Z-60c4e93ede21",
+  "solution_commit": "a6d5eb25a60ea280e8a47cf34fbefd0c7f751b98",
+  "profile": "appworld_qwen3_6_27b",
+  "diagnostic_max_output_tokens": 4096,
+  "registered_max_output_tokens_at_run_time": 2048,
+  "episode_timeout_seconds": 1100,
+  "model_timeout_seconds": 300,
+  "model_retries": 2,
+  "output_retries": 3,
+  "decision_reserve_seconds": 90,
+  "final_response_reserve_seconds": 45,
+  "adaptive_bootstrap": false,
+  "episode_count": 18,
+  "successful": 14,
+  "completed_unsuccessful": 3,
+  "stopped": 1,
+  "infrastructure_failures": 0,
+  "error_flag_invalid": 0,
+  "mean_elapsed_seconds": 244.3,
+  "remaining_stop": {
+    "task_id": "68ee2c9_1",
+    "episode_id": "16ef4e673e3e41aab612bf8c839e0c5e",
+    "action_attempts": 16,
+    "elapsed_seconds": 577.8665471617132,
+    "mechanism": "OutputTokenLimitExceeded",
+    "max_output_tokens": 4096,
+    "likely_incorrect": true
+  },
+  "comparison": {
+    "previous_run_id": "20261222T133204-865588Z-316da33d232f",
+    "previous_stopped": 6,
+    "current_stopped": 1,
+    "note": "The revision and output budget both differ from the previous expanded screen. This is a stop-cohort diagnostic, not an isolated token-budget ablation or project acceptance result."
+  }
+}
