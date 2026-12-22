@@ -451,6 +451,43 @@ async def test_engine_recovers_after_repeated_read_feedback() -> None:
     assert sum(event["event"] == "action_validation_failed" for event in events(stream)) == 1
 
 
+def test_repeated_read_guard_handles_literal_collections_and_opaque_writes() -> None:
+    collection = "print(apis.simple_note.search_notes(tags=['a']))"
+    collection_state = TaskState(task=task())
+    collection_state.record_attempt(completed_read_attempt("call-1", collection))
+    collection_state.record_attempt(completed_read_attempt("call-2", collection))
+    with pytest.raises(ValueError, match="Repeated read"):
+        appworld_validate_action(collection_state, action(collection))
+
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    opaque_write = TaskState(task=task())
+    opaque_write.record_attempt(completed_read_attempt("call-1", code))
+    opaque_write.record_attempt(completed_read_attempt("call-2", code))
+    opaque_write.record_attempt(
+        completed_read_attempt(
+            "call-3", "apis.venmo.like_transaction(transaction_id=transaction_id)"
+        )
+    )
+    appworld_validate_action(opaque_write, action(code))
+
+
+def test_repeated_read_guard_defers_to_compound_actions() -> None:
+    code = "print(apis.simple_note.show_note(note_id=1))"
+    compound_write = TaskState(task=task())
+    compound_write.record_attempt(completed_read_attempt("call-1", code))
+    compound_write.record_attempt(completed_read_attempt("call-2", code))
+    compound_write.record_attempt(
+        completed_read_attempt(
+            "call-3", "if True:\n    apis.venmo.like_transaction(transaction_id=1)"
+        )
+    )
+    appworld_validate_action(compound_write, action(code))
+    appworld_validate_action(
+        compound_write,
+        action(f"{code}\nif True:\n    apis.venmo.like_transaction(transaction_id=2)"),
+    )
+
+
 def test_repeated_read_guard_ignores_dynamic_and_expanded_arguments() -> None:
     dynamic = "print(apis.venmo.show_transactions(page_index=page_index))"
     dynamic_state = TaskState(task=task())
