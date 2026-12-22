@@ -141,7 +141,7 @@ _CREDENTIAL_NAME = re.compile(
 
 
 def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None:
-    """Reject obvious raw-requester and credential-printing code before execution."""
+    """Reject invalid action-only completion, raw-requester, and credential-printing code."""
     code = decision.action.arguments.get("code")
     if not isinstance(code, str):
         return
@@ -166,14 +166,23 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
                 continue
             if supervisor.value.id != "apis":
                 continue
+            invalid_answer = any(isinstance(argument, ast.Starred) for argument in node.args)
+            if node.args and not isinstance(node.args[0], ast.Starred):
+                first_argument = node.args[0]
+                invalid_answer = invalid_answer or not (
+                    isinstance(first_argument, ast.Constant) and first_argument.value is None
+                )
             for keyword in node.keywords:
-                if keyword.arg == "answer" and not (
-                    isinstance(keyword.value, ast.Constant) and keyword.value.value is None
-                ):
-                    raise ValueError(
-                        "Action-only objectives must call complete_task() without an answer "
-                        "argument; omit answer or use answer=None"
+                invalid_answer = invalid_answer or keyword.arg is None
+                if keyword.arg == "answer":
+                    invalid_answer = invalid_answer or not (
+                        isinstance(keyword.value, ast.Constant) and keyword.value.value is None
                     )
+            if invalid_answer:
+                raise ValueError(
+                    "Action-only objectives must call complete_task() without an answer "
+                    "argument; omit answer or use answer=None"
+                )
     for node in ast.walk(tree):
         if isinstance(node, ast.Import) and any(
             alias.name == "apis" for alias in node.names

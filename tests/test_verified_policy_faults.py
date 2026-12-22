@@ -369,11 +369,54 @@ def test_action_policy_rejects_answer_for_action_only_completion() -> None:
         )
 
 
+def test_action_policy_rejects_dynamic_answer_for_action_only_completion() -> None:
+    state = TaskState(task=task())
+    with pytest.raises(ValueError, match="without an answer"):
+        appworld_validate_action(
+            state,
+            action("print(apis.supervisor.complete_task(answer=result))"),
+        )
+
+
+def test_action_policy_rejects_opaque_action_only_completion_arguments() -> None:
+    state = TaskState(task=task())
+    with pytest.raises(ValueError, match="without an answer"):
+        appworld_validate_action(
+            state,
+            action(
+                "options = {'answer': 'Done'}\n"
+                "print(apis.supervisor.complete_task(**options))"
+            ),
+        )
+
+
+def test_action_policy_rejects_positional_action_only_answer() -> None:
+    state = TaskState(task=task())
+    with pytest.raises(ValueError, match="without an answer"):
+        appworld_validate_action(
+            state,
+            action("print(apis.supervisor.complete_task('Done'))"),
+        )
+
+
+def test_action_policy_rejects_starred_action_only_arguments() -> None:
+    state = TaskState(task=task())
+    with pytest.raises(ValueError, match="without an answer"):
+        appworld_validate_action(
+            state,
+            action("print(apis.supervisor.complete_task(*answers))"),
+        )
+
+
 def test_action_policy_allows_none_or_direct_answer_as_required() -> None:
     action_only = TaskState(task=task())
     appworld_validate_action(action_only, action("print(apis.supervisor.complete_task())"))
     appworld_validate_action(
         action_only, action("print(apis.supervisor.complete_task(answer=None))")
+    )
+    appworld_validate_action(action_only, action("print(apis.supervisor.complete_task(None))"))
+    appworld_validate_action(
+        action_only, action("print(apis.supervisor.complete_task(status='success'))")
     )
 
     answer_task = task().model_copy(
@@ -382,6 +425,10 @@ def test_action_policy_allows_none_or_direct_answer_as_required() -> None:
     answer_state = TaskState(task=answer_task)
     appworld_validate_action(
         answer_state, action("print(apis.supervisor.complete_task(answer='4'))")
+    )
+    appworld_validate_action(answer_state, action("print(apis.supervisor.complete_task('4'))"))
+    appworld_validate_action(
+        answer_state, action("print(apis.supervisor.complete_task(**{'answer': '4'}))")
     )
 
 

@@ -6,8 +6,8 @@ The investigation in `../investigations/baseline-solution.md` identified a syste
 
 Requirements:
 
-- **R1. Pre-execution enforcement.** Before executing an action, inspect direct `apis.supervisor.complete_task(...)` calls in syntactically valid Python. When the existing public objective classifier marks the objective as action-only, reject an explicit `answer` argument unless it is the literal `None`. Reject dynamic values rather than attempting to evaluate them.
-- **R2. Opaque answer expansion.** Reject `**` argument expansion on an action-only completion call because its contents cannot be proved to omit `answer` by static inspection. This is a conservative validation error, not code execution.
+- **R1. Pre-execution enforcement.** Before executing an action, inspect direct `apis.supervisor.complete_task(...)` calls in syntactically valid Python. When the existing public objective classifier marks the objective as action-only, reject an explicit positional or keyword `answer` argument unless it is the literal `None`. Reject dynamic values rather than attempting to evaluate them.
+- **R2. Opaque answer expansion.** Reject starred positional expansion and `**` argument expansion on an action-only completion call because their contents cannot be proved to omit `answer` by static inspection. This is a conservative validation error, not code execution.
 - **R3. Valid completion variants.** Preserve action-only calls with no `answer` and with `answer=None`. Preserve direct answers for objectives classified as answer-requested. Do not change the objective classifier, automatic completion normalization, final-response answer, confidence, `likely_incorrect`, or reason.
 - **R4. Existing execution and failure contracts.** Route rejection through the existing `action_validation_failed` feedback and bounded repair path. The rejected code must not execute. Preserve credential and raw-requester checks, completion detection, controlled stops, action accounting, and protocol-only standard output.
 - **R5. Scope and simplicity.** Limit the runtime change to the existing AppWorld public action policy and its tests. Do not add a planner, completion voting, task-specific branches, private evaluator feedback, or a second completion path.
@@ -16,8 +16,8 @@ Requirements:
 Expected behavior variants:
 
 - **B1. Action-only narrative answer.** `complete_task(answer="Done")` is rejected before execution with actionable public feedback.
-- **B2. Action-only dynamic answer.** `complete_task(answer=result)` and `complete_task(**options)` are rejected without evaluating `result` or `options`.
-- **B3. Action-only null answer.** `complete_task()` and `complete_task(answer=None)` remain valid.
+- **B2. Action-only dynamic or expanded answer.** `complete_task(answer=result)`, `complete_task("Done")`, `complete_task(*answers)`, and `complete_task(**options)` are rejected without evaluating `result`, `answers`, or `options`.
+- **B3. Action-only null answer.** `complete_task()`, `complete_task(None)`, and `complete_task(answer=None)` remain valid.
 - **B4. Answer-requested objective.** `complete_task(answer=direct_answer)` remains valid.
 - **B5. Other policy violations.** Credential printing and raw requester access retain their existing rejection behavior.
 - **B6. Repaired model behavior.** After B1 or B2, the model may submit B3 through the existing bounded decision loop and then return its ordinary final response.
@@ -25,7 +25,7 @@ Expected behavior variants:
 ### 2. Tests
 
 - **T1. Rejection regression.** A test with an action-only public objective and `complete_task(answer="Done")` must fail before the runtime change and pass afterward by asserting `ValueError` with guidance to omit the answer. Covers R1, R4, and B1.
-- **T2. Dynamic and expanded arguments.** Tests prove that a dynamic answer and opaque `**` expansion are rejected before execution. The expansion test must be demonstrated RED before its implementation. Covers R1, R2, and B2.
+- **T2. Dynamic, positional, and expanded arguments.** Tests prove that a dynamic keyword answer, non-null positional answer, starred positional expansion, and opaque `**` expansion are rejected before execution. Each new rejection test must be demonstrated RED before its implementation. Covers R1, R2, and B2.
 - **T3. Completion controls.** Tests prove that omitted `answer`, literal `answer=None`, and direct answers for answer-requested objectives remain accepted. Covers R3, B3, and B4.
 - **T4. Existing protections and engine path.** Existing tests for credential printing, raw requester access, validation feedback, bounded repair, completion recognition, and final responses remain green. Add or adjust a focused engine test if needed to prove that the rejection produces public feedback and no action execution. Covers R4, B5, and B6.
 - **T5. Regression suite and package.** Run all tests, Ruff, whitespace checks, and the existing build/installed-wheel checks locally or in CI. No new warning or failure is permitted. Covers R4 and R5.
