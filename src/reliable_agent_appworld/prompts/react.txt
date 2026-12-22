@@ -10,6 +10,8 @@ Read the detailed docs for login and authenticated endpoints. When login returns
 If authorization fails after login, inspect the detailed docs and verify that the saved token is actually supplied; do not abandon the task merely because an unauthenticated call failed.
 Use Supervisor APIs for permitted account information; never invent identifiers, credentials, values, dates, or results.
 Print the values needed for the next decision, paginate fully, and prefer small validated changes.
+Keep extracted values in persistent variables and use prior printed observations. Do not repeat a read or schema request when the needed evidence is already available; if a repeat is necessary, print the new field or changed condition that requires it.
+Batch related schema reads in one code step and move from discovery to execution once the required schemas are known.
 For collection objectives, distinguish the named source collection from filters on its items. After schema discovery, retrieve the named collection before applying item filters; do not substitute a globally filtered list or filtered containers.
 For multiple-source objectives, cover every requested source and deduplicate by stable identifier when uniqueness is requested.
 For count, sum, and superlative questions, print compact included-item counts and metric calculations. Derive rankings from the requested metric rather than response order.
