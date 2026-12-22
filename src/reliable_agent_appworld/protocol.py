@@ -193,8 +193,13 @@ def _definite_api_calls(tree: ast.Module) -> list[tuple[tuple | None, bool]]:
     return calls
 
 
-def _successful_read_counts(state: TaskState) -> Counter:
+def _attempt_public_output(attempt) -> str:
+    return "\n".join(str(result.observation.get("output", "")) for result in attempt.results)
+
+
+def _successful_read_history(state: TaskState) -> tuple[Counter, dict[tuple, str]]:
     counts: Counter = Counter()
+    outputs: dict[tuple, str] = {}
     for attempt in state.attempts:
         code = attempt.action.arguments.get("code")
         if not isinstance(code, str):
@@ -205,23 +210,30 @@ def _successful_read_counts(state: TaskState) -> Counter:
             continue
         if not attempt.results or not all(result.status == "ok" for result in attempt.results):
             continue
-        if not all(isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Expr)) for statement in tree.body):
+        if not all(
+            isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Expr))
+            for statement in tree.body
+        ):
             counts.clear()
+            outputs.clear()
             continue
         for signature, is_read in _definite_api_calls(tree):
             if signature is None:
                 if not is_read:
                     counts.clear()
+                    outputs.clear()
                 continue
             if is_read:
                 counts[signature] += 1
+                outputs[signature] = _attempt_public_output(attempt)
             elif signature[1] not in {"login", "complete_task"}:
                 counts.clear()
-    return counts
+                outputs.clear()
+    return counts, outputs
 
 
 def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None:
-    """Reject invalid completion, repeated-read, raw-requester, and credential-printing code."""
+    """Reject unsafe code and reuse prior observations for repeated successful reads."""
     code = decision.action.arguments.get("code")
     if not isinstance(code, str):
         return
@@ -236,12 +248,16 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
         isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Expr)) for statement in tree.body
     )
     if simple_statements and reads and not ambiguous and all(is_read for _, is_read in calls):
-        read_counts = _successful_read_counts(state)
+        read_counts, read_outputs = _successful_read_history(state)
         if all(read_counts[signature] >= 2 for signature in reads):
-            raise ValueError(
-                "Repeated read-only API calls already succeeded twice without an intervening "
-                "write; use prior observations and persistent variables instead of repeating reads"
-            )
+            lines = [
+                "Reusing prior public observations because these reads already succeeded twice. "
+                "Use them and persistent variables instead of repeating reads; proceed with a new action or completion."
+            ]
+            for signature in dict.fromkeys(reads):
+                output = read_outputs.get(signature, "")[:6000]
+                lines.append(f"Prior result from {signature[0]}.{signature[1]}:\n{output}")
+            decision.action.arguments["code"] = "\n".join(f"print({line!r})" for line in lines)
     try:
         public_input = json.loads(state.task.input)
         objective = public_input.get("instruction")

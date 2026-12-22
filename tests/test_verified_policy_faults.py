@@ -419,17 +419,28 @@ def completed_read_attempt(
     )
 
 
-def test_action_policy_rejects_third_identical_successful_read_without_write() -> None:
+def assert_cached_read(decision) -> None:
+    cached_code = decision.action.arguments["code"]
+    assert "Reusing prior public observations" in cached_code
+    assert "public observation" in cached_code
+
+
+def test_action_policy_reuses_cached_observation_for_third_identical_read() -> None:
     code = "print(apis.simple_note.show_note(note_id=1))"
     state = TaskState(task=task())
     state.record_attempt(completed_read_attempt("call-1", code))
     state.record_attempt(completed_read_attempt("call-2", code))
+    decision = action(code)
 
-    with pytest.raises(ValueError, match="Repeated read"):
-        appworld_validate_action(state, action(code))
+    appworld_validate_action(state, decision)
+
+    cached_code = decision.action.arguments["code"]
+    assert "apis.simple_note.show_note" not in cached_code
+    assert "Reusing prior public observations" in cached_code
+    assert "public observation" in cached_code
 
 
-async def test_engine_recovers_after_repeated_read_feedback() -> None:
+async def test_engine_reuses_cached_observation_without_validation_failure() -> None:
     code = "print(apis.simple_note.show_note(note_id=1))"
     state = TaskState(task=task())
     state.record_attempt(completed_read_attempt("call-1", code))
@@ -438,7 +449,7 @@ async def test_engine_recovers_after_repeated_read_feedback() -> None:
     event_logger, stream = logger(cfg)
     engine = DecisionEngine(
         cfg,
-        QueueModel(action(code), action("print('Use prior observations')")),
+        QueueModel(action(code)),
         event_logger,
         action_check=appworld_validate_action,
     )
@@ -446,9 +457,9 @@ async def test_engine_recovers_after_repeated_read_feedback() -> None:
     result = await engine.next_decision(state, 30)
 
     assert isinstance(result, ActionDecision)
-    assert result.action.arguments["code"] == "print('Use prior observations')"
-    assert any("Repeated read" in item for item in state.validation_feedback)
-    assert sum(event["event"] == "action_validation_failed" for event in events(stream)) == 1
+    assert_cached_read(result)
+    assert not state.validation_feedback
+    assert not [event for event in events(stream) if event["event"] == "action_validation_failed"]
 
 
 def test_repeated_read_guard_handles_literal_collections_and_opaque_writes() -> None:
@@ -456,8 +467,9 @@ def test_repeated_read_guard_handles_literal_collections_and_opaque_writes() -> 
     collection_state = TaskState(task=task())
     collection_state.record_attempt(completed_read_attempt("call-1", collection))
     collection_state.record_attempt(completed_read_attempt("call-2", collection))
-    with pytest.raises(ValueError, match="Repeated read"):
-        appworld_validate_action(collection_state, action(collection))
+    decision = action(collection)
+    appworld_validate_action(collection_state, decision)
+    assert_cached_read(decision)
 
     code = "print(apis.simple_note.show_note(note_id=1))"
     opaque_write = TaskState(task=task())
@@ -519,8 +531,9 @@ def test_repeated_read_guard_ignores_unexecuted_reads_and_login() -> None:
             "call-3", "session = apis.spotify.login(username='u', password='p')"
         )
     )
-    with pytest.raises(ValueError, match="Repeated read"):
-        appworld_validate_action(login_state, action(code))
+    decision = action(code)
+    appworld_validate_action(login_state, decision)
+    assert_cached_read(decision)
 
 
 def test_repeated_read_guard_requires_successful_ordered_mutation() -> None:
@@ -530,8 +543,9 @@ def test_repeated_read_guard_requires_successful_ordered_mutation() -> None:
     failed_write.record_attempt(completed_read_attempt("call-1", code))
     failed_write.record_attempt(completed_read_attempt("call-2", code))
     failed_write.record_attempt(completed_read_attempt("call-3", write, status="error"))
-    with pytest.raises(ValueError, match="Repeated read"):
-        appworld_validate_action(failed_write, action(code))
+    decision = action(code)
+    appworld_validate_action(failed_write, decision)
+    assert_cached_read(decision)
 
     read_then_write = TaskState(task=task())
     for index in range(2):
