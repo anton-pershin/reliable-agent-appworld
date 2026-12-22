@@ -1,0 +1,74 @@
+{
+  "scope": {
+    "qwen3_6_run_id": "20261220T033859-309435Z-33d01e5453ef",
+    "qwen3_5_reference_run_id": "20261128T060940-798055Z-8ecd81cbbef6",
+    "episodes_per_run": 630,
+    "evidence": [
+      "episodes.jsonl",
+      "episodes/<episode_id>/record.json",
+      "episodes/<episode_id>/protocol.jsonl",
+      "episodes/<episode_id>/solution-stderr.log",
+      "public AppWorld supervisor API documentation"
+    ],
+    "private_ground_truth_used": false
+  },
+  "qwen3_6_stop_taxonomy": {
+    "stopped_episodes": 156,
+    "causes": {
+      "output_token_limit_at_1024": 66,
+      "deadline_or_finalization_reserve_timeout": 48,
+      "invalid_output_after_two_repairs": 21,
+      "invalid_decision_other": 6,
+      "model_connection_error": 4,
+      "individual_model_request_timeout": 4,
+      "time_reserve_stop_reported_as_action_budget": 6,
+      "hard_action_budget_exhaustion": 1
+    },
+    "output_contract_detail": "Nineteen of 21 invalid-output stops contain an incomplete-code-block repair, so increasing output retries alone is not the first candidate.",
+    "correction_to_E74": "All 3946 retained successful model responses had finish_reason=stop, but 66 failed model calls raised OutputTokenLimitExceeded and therefore had no retained response or usage record. The earlier response-only analysis did not cover those exceptions."
+  },
+  "last_public_complete_task_call_for_action_only_objectives": {
+    "classification": "The existing public _objective_requests_answer heuristic classified the objective. The last public complete_task call was inspected. answer=None or an omitted answer counts as no answer; every other explicit answer counts as non-null.",
+    "qwen3_5": {
+      "successful_last_no_answer": 131,
+      "successful_last_non_null_answer": 0,
+      "unsuccessful_last_no_answer": 2,
+      "unsuccessful_last_non_null_answer": 74
+    },
+    "qwen3_6": {
+      "successful_last_no_answer": 37,
+      "successful_last_non_null_answer": 0,
+      "unsuccessful_last_no_answer": 2,
+      "unsuccessful_last_non_null_answer": 304
+    },
+    "interpretation": "The association strongly supports enforcing the documented action-only completion contract before model-authored calls execute. It does not prove that all 304 episodes had otherwise-correct world state.",
+    "answer_requested_controls": {
+      "qwen3_5_successful": 60,
+      "qwen3_5_unsuccessful": 27,
+      "qwen3_6_successful": 120,
+      "qwen3_6_unsuccessful": 11
+    }
+  },
+  "candidate_diagnostics": {
+    "action_contract": {
+      "commit": "12f9b0e73d71bf9c80415558edfada041498c2de",
+      "change": "Reject non-null answer arguments on complete_task for objectives classified as action-only; allow omitted answer and answer=None; preserve direct answers for answer-requested objectives.",
+      "tdd": "The new rejection test failed before the implementation and passed afterward. The complete local suite passed 262 tests.",
+      "task_ids": ["771d8fc_2", "2a163ab_1", "302c169_1"],
+      "repeats": 2
+    },
+    "token_budget": {
+      "configuration_only_change": "max_output_tokens 1024 -> 2048",
+      "task_ids": ["27e1026_2", "76f2c72_2", "4ec8de5_1"],
+      "repeats": 2,
+      "baseline": "Both repeats of all three tasks stopped with OutputTokenLimitExceeded in the full run.",
+      "mechanism_pass_criterion": "No OutputTokenLimitExceeded stop; task success is not required to prove the stop mechanism changed."
+    }
+  },
+  "limits": [
+    "Two repeats provide diagnostic evidence, not a population estimate.",
+    "Model generations are unseeded.",
+    "The Qwen3.5 and Qwen3.6 runs differ in model, serving stack, timeout policy, and run date.",
+    "Public trace correlation is not a substitute for the candidate partial-validation result."
+  ]
+}
