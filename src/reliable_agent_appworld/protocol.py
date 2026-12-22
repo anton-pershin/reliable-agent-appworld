@@ -193,56 +193,8 @@ def _definite_api_calls(tree: ast.Module) -> list[tuple[tuple | None, bool]]:
     return calls
 
 
-def _attempt_public_output(attempt) -> str:
-    return "\n".join(str(result.observation.get("output", "")) for result in attempt.results)
-
-
-def _cache_output_allowed(signature: tuple) -> bool:
-    app_name, api_name = signature[0], signature[1]
-    if app_name == "supervisor":
-        return False
-    sensitive_terms = ("password", "login", "account", "token", "credential")
-    return not any(term in api_name.lower() for term in sensitive_terms)
-
-
-def _has_isolated_read_output(tree: ast.Module, calls: list[tuple[tuple | None, bool]]) -> bool:
-    if len(calls) != 1 or calls[0][0] is None or not calls[0][1]:
-        return False
-    statements = tree.body
-    if len(statements) == 1:
-        statement = statements[0]
-        return (
-            isinstance(statement, ast.Expr)
-            and isinstance(statement.value, ast.Call)
-            and isinstance(statement.value.func, ast.Name)
-            and statement.value.func.id == "print"
-            and not statement.value.keywords
-            and len(statement.value.args) == 1
-            and isinstance(statement.value.args[0], ast.Call)
-        )
-    if len(statements) != 2:
-        return False
-    first, second = statements
-    if not isinstance(first, ast.Assign) or len(first.targets) != 1:
-        return False
-    if not isinstance(first.targets[0], ast.Name) or not isinstance(first.value, ast.Call):
-        return False
-    if not isinstance(second, ast.Expr) or not isinstance(second.value, ast.Call):
-        return False
-    if not isinstance(second.value.func, ast.Name) or second.value.func.id != "print":
-        return False
-    if second.value.keywords:
-        return False
-    return (
-        len(second.value.args) == 1
-        and isinstance(second.value.args[0], ast.Name)
-        and second.value.args[0].id == first.targets[0].id
-    )
-
-
-def _successful_read_history(state: TaskState) -> tuple[Counter, dict[tuple, str]]:
+def _successful_read_counts(state: TaskState) -> Counter:
     counts: Counter = Counter()
-    outputs: dict[tuple, str] = {}
     for attempt in state.attempts:
         code = attempt.action.arguments.get("code")
         if not isinstance(code, str):
@@ -258,27 +210,21 @@ def _successful_read_history(state: TaskState) -> tuple[Counter, dict[tuple, str
             for statement in tree.body
         ):
             counts.clear()
-            outputs.clear()
             continue
-        calls = _definite_api_calls(tree)
-        for signature, is_read in calls:
+        for signature, is_read in _definite_api_calls(tree):
             if signature is None:
                 if not is_read:
                     counts.clear()
-                    outputs.clear()
                 continue
             if is_read:
                 counts[signature] += 1
-                if _has_isolated_read_output(tree, calls) and _cache_output_allowed(signature):
-                    outputs[signature] = _attempt_public_output(attempt)
             elif signature[1] not in {"login", "complete_task"}:
                 counts.clear()
-                outputs.clear()
-    return counts, outputs
+    return counts
 
 
 def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None:
-    """Reject unsafe code and reuse prior observations for repeated successful reads."""
+    """Reject unsafe code and warn on repeated successful reads."""
     code = decision.action.arguments.get("code")
     if not isinstance(code, str):
         return
@@ -293,18 +239,12 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
         isinstance(statement, (ast.Assign, ast.AnnAssign, ast.Expr)) for statement in tree.body
     )
     if simple_statements and reads and not ambiguous and all(is_read for _, is_read in calls):
-        read_counts, read_outputs = _successful_read_history(state)
-        if all(
-            read_counts[signature] >= 2 and signature in read_outputs for signature in reads
-        ):
-            lines = [
-                "Reusing prior public observations because these reads already succeeded twice. "
-                "Use them and persistent variables instead of repeating reads; proceed with a new action or completion."
-            ]
-            for signature in dict.fromkeys(reads):
-                output = read_outputs[signature]
-                lines.append(f"Prior result from {signature[0]}.{signature[1]}:\n{output}")
-            decision.action.arguments["code"] = "\n".join(f"print({line!r})" for line in lines)
+        read_counts = _successful_read_counts(state)
+        if all(read_counts[signature] >= 2 for signature in reads):
+            state.validation_feedback.append(
+                "Repeated read-only API calls already succeeded twice. Use prior observations "
+                "and persistent variables instead of repeating reads; proceed with a new action or completion."
+            )
     try:
         public_input = json.loads(state.task.input)
         objective = public_input.get("instruction")

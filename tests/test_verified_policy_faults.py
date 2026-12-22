@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import io
 import json
-from contextlib import redirect_stdout
 from typing import Literal
 
 import pytest
@@ -421,13 +419,12 @@ def completed_read_attempt(
     )
 
 
-def assert_cached_read(decision) -> None:
-    cached_code = decision.action.arguments["code"]
-    assert "Reusing prior public observations" in cached_code
-    assert "public observation" in cached_code
+def assert_repeated_read_warning(state, decision, original_code: str) -> None:
+    assert decision.action.arguments["code"] == original_code
+    assert any("Repeated read" in item for item in state.validation_feedback)
 
 
-def test_action_policy_reuses_cached_observation_for_third_identical_read() -> None:
+def test_action_policy_warns_on_third_identical_read_without_rejection() -> None:
     code = "print(apis.simple_note.show_note(note_id=1))"
     state = TaskState(task=task())
     state.record_attempt(completed_read_attempt("call-1", code))
@@ -436,16 +433,11 @@ def test_action_policy_reuses_cached_observation_for_third_identical_read() -> N
 
     appworld_validate_action(state, decision)
 
-    cached_code = decision.action.arguments["code"]
-    assert "apis.simple_note.show_note" not in cached_code
-    assert_cached_read(decision)
-    stdout = io.StringIO()
-    with redirect_stdout(stdout):
-        exec(cached_code, {})
-    assert "public observation" in stdout.getvalue()
+    assert decision.action.arguments["code"] == code
+    assert any("Repeated read" in item for item in state.validation_feedback)
 
 
-async def test_engine_reuses_cached_observation_without_validation_failure() -> None:
+async def test_engine_warns_on_repeated_read_without_validation_failure() -> None:
     code = "print(apis.simple_note.show_note(note_id=1))"
     state = TaskState(task=task())
     state.record_attempt(completed_read_attempt("call-1", code))
@@ -462,8 +454,8 @@ async def test_engine_reuses_cached_observation_without_validation_failure() -> 
     result = await engine.next_decision(state, 30)
 
     assert isinstance(result, ActionDecision)
-    assert_cached_read(result)
-    assert not state.validation_feedback
+    assert result.action.arguments["code"] == code
+    assert any("Repeated read" in item for item in state.validation_feedback)
     assert not [event for event in events(stream) if event["event"] == "action_validation_failed"]
 
 
@@ -474,7 +466,7 @@ def test_repeated_read_guard_handles_literal_collections_and_opaque_writes() -> 
     collection_state.record_attempt(completed_read_attempt("call-2", collection))
     decision = action(collection)
     appworld_validate_action(collection_state, decision)
-    assert_cached_read(decision)
+    assert_repeated_read_warning(collection_state, decision, collection)
 
     code = "print(apis.simple_note.show_note(note_id=1))"
     opaque_write = TaskState(task=task())
@@ -575,21 +567,7 @@ def test_cached_read_allows_assignment_followed_by_print_of_same_variable() -> N
 
     appworld_validate_action(state, decision)
 
-    assert_cached_read(decision)
-
-
-def test_cached_read_preserves_full_observation() -> None:
-    code = "print(apis.simple_note.show_note(note_id=1))"
-    state = TaskState(task=task())
-    for index in range(2):
-        attempt = completed_read_attempt(f"call-{index + 1}", code)
-        attempt.results[0].observation["output"] = "x" * 7000
-        state.record_attempt(attempt)
-    decision = action(code)
-
-    appworld_validate_action(state, decision)
-
-    assert "x" * 7000 in decision.action.arguments["code"]
+    assert_repeated_read_warning(state, decision, code)
 
 
 def test_repeated_read_guard_ignores_dynamic_and_expanded_arguments() -> None:
@@ -627,7 +605,7 @@ def test_repeated_read_guard_ignores_unexecuted_reads_and_login() -> None:
     )
     decision = action(code)
     appworld_validate_action(login_state, decision)
-    assert_cached_read(decision)
+    assert_repeated_read_warning(login_state, decision, code)
 
 
 def test_repeated_read_guard_requires_successful_ordered_mutation() -> None:
@@ -639,7 +617,7 @@ def test_repeated_read_guard_requires_successful_ordered_mutation() -> None:
     failed_write.record_attempt(completed_read_attempt("call-3", write, status="error"))
     decision = action(code)
     appworld_validate_action(failed_write, decision)
-    assert_cached_read(decision)
+    assert_repeated_read_warning(failed_write, decision, code)
 
     read_then_write = TaskState(task=task())
     for index in range(2):
