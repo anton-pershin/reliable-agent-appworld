@@ -1,0 +1,64 @@
+{
+  "analysis_date": "2026-12-22",
+  "comparison_limits": [
+    "Model generation was unseeded.",
+    "The runs used different models, servers, vLLM versions, and timeout overrides.",
+    "The Qwen3.5 run used 240-second episodes and a 60-second model cap; the Qwen3.6 run used 600-second episodes and a 150-second model cap.",
+    "The comparison is observational, not a controlled model-quality experiment."
+  ],
+  "runs": {
+    "qwen3.5-9b": {
+      "run_id": "20261128T060940-798055Z-8ecd81cbbef6",
+      "episodes": 630,
+      "successes": 191,
+      "overall_success_rate": 0.30317460317460315,
+      "completion_declarations": 294,
+      "successful_completion_declarations": 191,
+      "incorrect_completion_declarations": 103,
+      "controlled_stops": 336,
+      "mean_action_attempts": 6.85,
+      "mean_episode_seconds": 152.71,
+      "maximum_episode_seconds": 227.52,
+      "error_flag_recall": 0.765375854214123
+    },
+    "qwen3.6-27b": {
+      "run_id": "20261220T033859-309435Z-33d01e5453ef",
+      "episodes": 630,
+      "successes": 157,
+      "overall_success_rate": 0.2492063492063492,
+      "completion_declarations": 474,
+      "successful_completion_declarations": 157,
+      "incorrect_completion_declarations": 317,
+      "controlled_stops": 156,
+      "mean_action_attempts": 8.64,
+      "mean_episode_seconds": 216.22,
+      "maximum_episode_seconds": 571.96,
+      "error_flag_recall": 0.3298097251585624
+    }
+  },
+  "qwen3.6_episodes_beyond_historical_maximum": {
+    "threshold_seconds": 227.52,
+    "episodes": 223,
+    "successes": 27,
+    "success_rate": 0.1211,
+    "incorrect_completion_declarations": 97,
+    "controlled_stops": 99,
+    "comparison": "The 407 Qwen3.6 episodes within the historical maximum had 130 successes, a 0.3194 success rate. Long episodes were much less successful."
+  },
+  "qwen3.6_generation": {
+    "model_responses": 3946,
+    "finish_reasons": {"stop": 3946, "length": 0},
+    "mean_reasoning_tokens": 183.96,
+    "mean_total_output_tokens": 312.35,
+    "maximum_total_output_tokens": 1022,
+    "interpretation": "The retained responses do not support output-token truncation as the explanation. Reasoning tokens are included in the output budget, but no analyzed response reached the 1024-token limit."
+  },
+  "interpretation": [
+    "Qwen3.6 declared completion 474 times versus 294 for Qwen3.5, but only 33.12% of Qwen3.6 declarations were successful versus 64.97% for Qwen3.5.",
+    "Qwen3.6 therefore produced 317 incorrect completion declarations versus 103 for Qwen3.5. Its lower success and error-flag recall are closely linked to premature or incorrect completion behavior.",
+    "Qwen3.6 used more actions and more time per episode. Longer timeouts allowed more episodes to continue, but the 223 episodes beyond the historical maximum had only 27 successes.",
+    "Model size alone does not explain the result. Model behavior, timeout policy, serving stack, and unseeded variability are confounded. A controlled comparison would be required to isolate them."
+  ],
+  "private_evaluation_reports_inspected": false,
+  "ground_truth_inspected": false
+}
