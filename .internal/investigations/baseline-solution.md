@@ -204,3 +204,4 @@ The later full `appworld_qwen3_6_27b` run `20261220T033859-309435Z-33d01e5453ef`
 - `../specs/01-baseline-agent-general-spec.md` defines the initial reactive implementation, local acceptance checks, and model-backed smoke/dev diagnostics.
 - `../specs/02-verified-react-accuracy-general-spec.md` freezes the selected verified-completion/onboarding runtime and its final default/review/full-validation gates.
 - `../specs/06-fenced-react-accuracy-general-spec.md` defines the selected action-first fenced-code runtime, generic app/answer/source policies, 240-second default, and issue-6 full-validation gate.
+- `../specs/07-action-only-completion-kiss-spec.md` defines pre-execution enforcement for action-only completion answers and its full-validation gate.
