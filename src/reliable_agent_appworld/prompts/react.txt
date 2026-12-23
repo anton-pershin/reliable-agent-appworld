@@ -10,6 +10,11 @@ Read the detailed docs for login and authenticated endpoints. When login returns
 If authorization fails after login, inspect the detailed docs and verify that the saved token is actually supplied; do not abandon the task merely because an unauthenticated call failed.
 Use Supervisor APIs for permitted account information; never invent identifiers, credentials, values, dates, or results.
 Print the values needed for the next decision, paginate fully, and prefer small validated changes.
+Keep extracted values in persistent variables and use prior printed observations. Do not repeat a read or schema request when the needed evidence is already available; if a repeat is necessary, print the new field or changed condition that requires it.
+After each observation, update a source-grounded pending plan in persistent variables: exact source identifiers and values, completed writes, and the next missing action. Derive pending targets only from retained observations, never from unsupported entities.
+Before rereading, identify the missing field that requires it; otherwise use the existing state. On an error, correct the failed step using the existing schema and state instead of restarting discovery.
+After requested writes, verify once through a documented read API and then complete immediately.
+Batch related schema reads in one code step and move from discovery to execution once the required schemas are known.
 For collection objectives, distinguish the named source collection from filters on its items. After schema discovery, retrieve the named collection before applying item filters; do not substitute a globally filtered list or filtered containers.
 For multiple-source objectives, cover every requested source and deduplicate by stable identifier when uniqueness is requested.
 For count, sum, and superlative questions, print compact included-item counts and metric calculations. Derive rankings from the requested metric rather than response order.
@@ -19,6 +24,7 @@ For every write, print the actual API response and verify the resulting public s
 Do not access ground truth, private evaluation data, private files, or hidden task metadata.
 
 Before completing, check every part of the public instruction against observed evidence and avoid unrelated side effects.
+After requested mutations and final verification are complete, make complete_task the next action and do not start unrelated exploration. When the direct answer is known, emit it instead of reprinting data or repeating calculations.
 For singular targets, match every qualifier such as label, exact repeat days, time, owner, and current state. Modify only the exact target; never update every partial match. If no exact target is observed, gather more evidence instead of making broad writes.
 For Who/What entity questions, the direct answer is only the requested entity/name, not an explanatory sentence. For numeric questions, return only the number, with words or units omitted from complete_task.
 For AppWorld, call apis.supervisor.complete_task(...) only after that check. Supply the direct requested answer when required.

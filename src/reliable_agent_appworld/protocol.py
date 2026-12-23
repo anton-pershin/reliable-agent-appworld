@@ -141,8 +141,7 @@ _CREDENTIAL_NAME = re.compile(
 
 
 def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None:
-    """Reject obvious raw-requester and credential-printing code before execution."""
-    del state
+    """Reject invalid action-only completion, raw-requester, and credential-printing code."""
     code = decision.action.arguments.get("code")
     if not isinstance(code, str):
         return
@@ -150,6 +149,40 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
         tree = ast.parse(code)
     except SyntaxError:
         return
+    try:
+        public_input = json.loads(state.task.input)
+        objective = public_input.get("instruction")
+    except (json.JSONDecodeError, AttributeError):
+        objective = None
+    if isinstance(objective, str) and not _objective_requests_answer(objective):
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+                continue
+            function = node.func
+            if function.attr != "complete_task" or not isinstance(function.value, ast.Attribute):
+                continue
+            supervisor = function.value
+            if supervisor.attr != "supervisor" or not isinstance(supervisor.value, ast.Name):
+                continue
+            if supervisor.value.id != "apis":
+                continue
+            invalid_answer = any(isinstance(argument, ast.Starred) for argument in node.args)
+            if node.args and not isinstance(node.args[0], ast.Starred):
+                first_argument = node.args[0]
+                invalid_answer = invalid_answer or not (
+                    isinstance(first_argument, ast.Constant) and first_argument.value is None
+                )
+            for keyword in node.keywords:
+                invalid_answer = invalid_answer or keyword.arg is None
+                if keyword.arg == "answer":
+                    invalid_answer = invalid_answer or not (
+                        isinstance(keyword.value, ast.Constant) and keyword.value.value is None
+                    )
+            if invalid_answer:
+                raise ValueError(
+                    "Action-only objectives must call complete_task() without an answer "
+                    "argument; omit answer or use answer=None"
+                )
     for node in ast.walk(tree):
         if isinstance(node, ast.Import) and any(
             alias.name == "apis" for alias in node.names
@@ -255,6 +288,9 @@ if relation_context and "phone" in access_tokens:
         contact_page_index += 1
     print("Public contacts and relationships:")
     for contact in phone_contacts:
+        relationship_text = str(contact.get("relationships", [])).lower()
+        if relation_terms and not any(term in relationship_text for term in relation_terms):
+            continue
         print({
             "name": (contact.get("first_name"), contact.get("last_name")),
             "email": contact.get("email"),
@@ -263,10 +299,28 @@ if relation_context and "phone" in access_tokens:
         })
 ''' if authenticate else ""
     code = f'''# Deterministic public API onboarding; no private data is accessed.
+import re
+
 objective = {json.dumps(objective, ensure_ascii=False)}
 file_path_hint = {repr(file_path_hint)}
 phone_message_hint = {repr(phone_message_hint)}
 print("Objective:", objective)
+
+def response_fields(value):
+    if isinstance(value, dict):
+        return {{key: response_fields(item) for key, item in value.items()}}
+    if isinstance(value, list):
+        return [response_fields(value[0])] if value else []
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, int):
+        return "integer"
+    if isinstance(value, float):
+        return "number"
+    if value is None:
+        return "null"
+    return "string"
+
 
 def compact_doc(doc):
     if not isinstance(doc, dict) or "api_name" not in doc:
@@ -279,7 +333,7 @@ def compact_doc(doc):
             (p.get("name"), p.get("type"), p.get("required"), p.get("description"), p.get("constraints"))
             for p in doc.get("parameters", [])
         ],
-        "success_response": doc.get("response_schemas", {{}}).get("success"),
+        "success_fields": response_fields(doc.get("response_schemas", {{}}).get("success")),
     }}
 
 docs = apis.api_docs.search_api_docs(query=objective, page_index=0, page_limit=10)
@@ -321,7 +375,25 @@ if phone_message_hint and "phone" not in mentioned:
     mentioned.append("phone")
 if mentioned:
     app_names = mentioned
-relation_context = any(word in objective_lower for word in ("roommate", "family", "friend", "coworker", "sibling", "parent", "spouse", "wife", "husband"))
+relation_aliases = {{
+    "roommate": ("roommate", "roommates"),
+    "family": ("family", "families"),
+    "friend": ("friend", "friends"),
+    "coworker": ("coworker", "coworkers"),
+    "sibling": ("sibling", "siblings"),
+    "parent": ("parent", "parents"),
+    "spouse": ("spouse", "spouses"),
+    "wife": ("wife", "wives"),
+    "husband": ("husband", "husbands"),
+}}
+relation_terms = {{
+    term for term, variants in relation_aliases.items()
+    if any(
+        re.search(r"\\b" + re.escape(variant) + r"\\b", objective_lower)
+        for variant in variants
+    )
+}}
+relation_context = bool(relation_terms)
 if relation_context:
     if "phone" not in app_names:
         app_names.append("phone")

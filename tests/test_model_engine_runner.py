@@ -163,6 +163,12 @@ async def test_thinking_can_be_disabled_and_prompt_reports_remaining_time():
     assert "Never print passwords" in client.instructions
     assert "named source collection" in client.instructions
     assert "rather than response order" in client.instructions
+    assert "Do not repeat a read" in client.instructions
+    assert "source-grounded pending plan" in client.instructions
+    assert "correct the failed step" in client.instructions
+    assert "After requested mutations and final verification" in client.instructions
+    assert "ACTION as the first characters" in client.code_instructions
+    assert "one short, closed fenced Python code block" in client.code_instructions
     assert client._public_settings()["thinking"] is False
     assert prompt["remaining_episode_seconds"] == 12.3
     assert prompt["task"]["objective"] == "Print 42"
@@ -481,6 +487,35 @@ async def test_history_trims_old_observations_then_whole_entries():
     assert state.history_trimmed
     assert history[0] == "<older history trimmed for context budget>"
     assert any(event["event"] == "context_trimmed" for event in events(stream))
+
+
+def test_progress_checkpoint_prompt_is_periodic_and_nonfatal():
+    cfg = config(progress_feedback_interval=5)
+    event_logger, _ = logger(cfg)
+    client = PydanticAIModelClient(cfg, event_logger, FunctionModel(lambda *_: None))
+    state = TaskState(task=task())
+    for index in range(9):
+        state.record_attempt(
+            ActionAttempt(
+                call_id=f"call-{index + 1}",
+                action=action().action,
+                results=[ActionResult(status="ok", observation={"output": "progress"})],
+            )
+        )
+    early = json.loads(client.prompt(state, 30))
+    assert early["progress_feedback"] == []
+
+    state.record_attempt(
+        ActionAttempt(
+            call_id="call-10",
+            action=action().action,
+            results=[ActionResult(status="ok", observation={"output": "progress"})],
+        )
+    )
+    checkpoint = json.loads(client.prompt(state, 30))
+    assert len(checkpoint["progress_feedback"]) == 1
+    assert "Progress checkpoint" in checkpoint["progress_feedback"][0]
+    assert "execute the next pending write or answer" in checkpoint["progress_feedback"][0]
 
 
 def test_attempt_truncation_preserves_structure_error_and_unicode_traceback_tail():

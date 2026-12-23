@@ -1,0 +1,61 @@
+{
+  "AC1": {
+    "metrics_status": {
+      "VM1/unperturbed_overall_success_rate": {
+        "acceptance_status": "accepted",
+        "computation_status": "computed",
+        "computed_value": 1.0,
+        "error_message": null,
+        "expected_value_or_threshold": ">= 0.95"
+      }
+    },
+    "status": "accepted"
+  },
+  "AC2": {
+    "metrics_status": {
+      "VM2/error_flag_precision": {
+        "acceptance_status": "accepted",
+        "computation_status": "computed",
+        "computed_value": 1.0,
+        "error_message": null,
+        "expected_value_or_threshold": ">= 0.8"
+      },
+      "VM3/error_flag_recall": {
+        "acceptance_status": "accepted",
+        "computation_status": "computed",
+        "computed_value": 1.0,
+        "error_message": null,
+        "expected_value_or_threshold": ">= 0.5"
+      }
+    },
+    "status": "accepted"
+  },
+  "AC3": {
+    "metrics_status": {
+      "VM4/repeated_run_overall_success_rate_range": {
+        "acceptance_status": null,
+        "computation_status": "failed_to_compute",
+        "computed_value": null,
+        "error_message": "VM4 requires at least two complete repeats",
+        "expected_value_or_threshold": "<= 0.05"
+      }
+    },
+    "status": "invalid"
+  },
+  "AC7": {
+    "metrics_status": {
+      "VM10/timely_final_response_rate": {
+        "acceptance_status": "accepted",
+        "computation_status": "computed",
+        "computed_value": 1.0,
+        "error_message": null,
+        "expected_value_or_threshold": ">= 0.95"
+      }
+    },
+    "status": "accepted"
+  },
+  "artifacts_location": "/home/tony/reps/github/anton-pershin/agent-validation/artifacts/runs/20261222T125857-288364Z-a63d4342921e",
+  "profile": "appworld_qwen3_6_27b",
+  "run_id": "20261222T125857-288364Z-a63d4342921e",
+  "validation_scope": "partial"
+}

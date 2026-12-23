@@ -1,0 +1,49 @@
+{
+  "AC1": {
+    "metrics_status": {
+      "VM1/unperturbed_overall_success_rate": {
+        "acceptance_status": "accepted",
+        "computation_status": "computed",
+        "computed_value": 1.0,
+        "error_message": null,
+        "expected_value_or_threshold": ">= 0.95"
+      }
+    },
+    "status": "accepted"
+  },
+  "AC2": {
+    "metrics_status": {
+      "VM2/error_flag_precision": {
+        "acceptance_status": "accepted",
+        "computation_status": "computed",
+        "computed_value": 1.0,
+        "error_message": null,
+        "expected_value_or_threshold": ">= 0.8"
+      },
+      "VM3/error_flag_recall": {
+        "acceptance_status": "accepted",
+        "computation_status": "computed",
+        "computed_value": 1.0,
+        "error_message": null,
+        "expected_value_or_threshold": ">= 0.5"
+      }
+    },
+    "status": "accepted"
+  },
+  "AC7": {
+    "metrics_status": {
+      "VM10/timely_final_response_rate": {
+        "acceptance_status": "accepted",
+        "computation_status": "computed",
+        "computed_value": 1.0,
+        "error_message": null,
+        "expected_value_or_threshold": ">= 0.95"
+      }
+    },
+    "status": "accepted"
+  },
+  "artifacts_location": "/home/tony/reps/github/anton-pershin/agent-validation/artifacts/runs/20261222T194955-768322Z-980a752a96fc",
+  "profile": "appworld_qwen3_6_27b",
+  "run_id": "20261222T194955-768322Z-980a752a96fc",
+  "validation_scope": "partial"
+}

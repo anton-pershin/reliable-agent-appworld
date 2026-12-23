@@ -43,6 +43,7 @@ class AgentConfig(ContractModel):
 
     episode_timeout_seconds: float = Field(default=240, gt=0, allow_inf_nan=False)
     action_budget: int = Field(default=30, ge=1)
+    progress_feedback_interval: int = Field(default=5, ge=0)
     model_timeout_seconds: float = Field(default=60, gt=0, allow_inf_nan=False)
     final_response_reserve_seconds: float = Field(default=15, ge=0, allow_inf_nan=False)
     decision_reserve_seconds: float = Field(default=35, ge=0, allow_inf_nan=False)
@@ -123,6 +124,7 @@ def load_config(argv: Sequence[str] | None = None) -> AgentConfig:
         "model_retries",
         "output_retries",
         "action_budget",
+        "progress_feedback_interval",
         "max_observation_chars",
         "max_history_chars",
         "log_payload_chars",
