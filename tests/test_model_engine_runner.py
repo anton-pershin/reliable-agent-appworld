@@ -164,6 +164,8 @@ async def test_thinking_can_be_disabled_and_prompt_reports_remaining_time():
     assert "named source collection" in client.instructions
     assert "rather than response order" in client.instructions
     assert "Do not repeat a read" in client.instructions
+    assert "source-grounded pending plan" in client.instructions
+    assert "correct the failed step" in client.instructions
     assert "After requested mutations and final verification" in client.instructions
     assert "ACTION as the first characters" in client.code_instructions
     assert "one short, closed fenced Python code block" in client.code_instructions

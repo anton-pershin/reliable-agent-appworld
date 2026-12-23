@@ -11,6 +11,9 @@ If authorization fails after login, inspect the detailed docs and verify that th
 Use Supervisor APIs for permitted account information; never invent identifiers, credentials, values, dates, or results.
 Print the values needed for the next decision, paginate fully, and prefer small validated changes.
 Keep extracted values in persistent variables and use prior printed observations. Do not repeat a read or schema request when the needed evidence is already available; if a repeat is necessary, print the new field or changed condition that requires it.
+After each observation, update a source-grounded pending plan in persistent variables: exact source identifiers and values, completed writes, and the next missing action. Derive pending targets only from retained observations, never from unsupported entities.
+Before rereading, identify the missing field that requires it; otherwise use the existing state. On an error, correct the failed step using the existing schema and state instead of restarting discovery.
+After requested writes, verify once through a documented read API and then complete immediately.
 Batch related schema reads in one code step and move from discovery to execution once the required schemas are known.
 For collection objectives, distinguish the named source collection from filters on its items. After schema discovery, retrieve the named collection before applying item filters; do not substitute a globally filtered list or filtered containers.
 For multiple-source objectives, cover every requested source and deduplicate by stable identifier when uniqueness is requested.
