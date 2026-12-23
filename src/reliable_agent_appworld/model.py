@@ -140,13 +140,7 @@ class PydanticAIModelClient:
         for index in range(len(entries) - 1):
             if size([marker, *entries]) <= self.config.max_history_chars:
                 break
-            entries[index] = self._attempt_payload(
-                state.attempts[index],
-                min(
-                    self.config.max_trimmed_observation_chars,
-                    self.config.max_observation_chars,
-                ),
-            )
+            entries[index]["results"] = "<old observation trimmed for context budget>"
             entries[index]["observation_trimmed"] = True
             trimmed = True
         while len(entries) > 1 and size([marker, *entries]) > self.config.max_history_chars:
