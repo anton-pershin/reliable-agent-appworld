@@ -489,6 +489,35 @@ async def test_history_trims_old_observations_then_whole_entries():
     assert any(event["event"] == "context_trimmed" for event in events(stream))
 
 
+def test_progress_checkpoint_prompt_is_periodic_and_nonfatal():
+    cfg = config(progress_feedback_interval=5)
+    event_logger, _ = logger(cfg)
+    client = PydanticAIModelClient(cfg, event_logger, FunctionModel(lambda *_: None))
+    state = TaskState(task=task())
+    for index in range(9):
+        state.record_attempt(
+            ActionAttempt(
+                call_id=f"call-{index + 1}",
+                action=action().action,
+                results=[ActionResult(status="ok", observation={"output": "progress"})],
+            )
+        )
+    early = json.loads(client.prompt(state, 30))
+    assert early["progress_feedback"] == []
+
+    state.record_attempt(
+        ActionAttempt(
+            call_id="call-10",
+            action=action().action,
+            results=[ActionResult(status="ok", observation={"output": "progress"})],
+        )
+    )
+    checkpoint = json.loads(client.prompt(state, 30))
+    assert len(checkpoint["progress_feedback"]) == 1
+    assert "Progress checkpoint" in checkpoint["progress_feedback"][0]
+    assert "execute the next pending write or answer" in checkpoint["progress_feedback"][0]
+
+
 def test_attempt_truncation_preserves_structure_error_and_unicode_traceback_tail():
     cfg = config(max_observation_chars=240)
     event_logger, _ = logger(cfg)

@@ -192,6 +192,22 @@ class PydanticAIModelClient:
             payload["input"] = decoded
         return payload
 
+    def _progress_feedback(self, state: TaskState) -> list[str]:
+        interval = self.config.progress_feedback_interval
+        attempts = state.action_attempts
+        if (
+            interval == 0
+            or state.completion_observed
+            or attempts < 2 * interval
+            or attempts % interval != 0
+        ):
+            return []
+        return [
+            f"Progress checkpoint: {attempts} actions used. Consolidate retained observations "
+            "into exact pending steps and execute the next pending write or answer now; "
+            "do not restart discovery. Read only a specifically missing schema or field."
+        ]
+
     def prompt(self, state: TaskState, remaining_seconds: float | None = None) -> str:
         budget = {}
         if remaining_seconds is not None:
@@ -207,6 +223,7 @@ class PydanticAIModelClient:
                 ),
                 "history": self.public_history(state),
                 "validation_feedback": state.validation_feedback[-10:],
+                "progress_feedback": self._progress_feedback(state),
                 "prompt_version": "react-v3.0-fenced",
                 "format": (
                     "Return ACTION with one fenced Python code block or FINAL with one JSON object"
