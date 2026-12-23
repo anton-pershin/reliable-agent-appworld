@@ -275,6 +275,60 @@ def test_bootstrap_compacts_response_schemas_but_retains_fields():
     assert "access_token" in output
 
 
+def test_bootstrap_schema_compaction_preserves_nested_types_and_parameters():
+    apis = FakePublicAPIs(docs_app_names=())
+    doc = api_doc("venmo", "search_users")
+    doc["parameters"] = [
+        {
+            "name": "page_limit",
+            "type": "integer",
+            "required": False,
+            "description": "Maximum page size.",
+            "constraints": ["value >= 1"],
+        }
+    ]
+    doc["response_schemas"]["success"] = {
+        "items": [
+            {
+                "enabled": True,
+                "count": 2,
+                "score": 1.5,
+                "name": "example",
+                "nothing": None,
+            }
+        ],
+        "empty": [],
+    }
+    apis.api_docs.search_api_docs = lambda **_: [doc]
+
+    _, output = execute_onboarding("Check Venmo.", apis)
+
+    assert "'enabled': 'boolean'" in output
+    assert "'count': 'integer'" in output
+    assert "'score': 'number'" in output
+    assert "'name': 'string'" in output
+    assert "'nothing': 'null'" in output
+    assert "'empty': []" in output
+    assert "page_limit" in output
+    assert "Maximum page size." in output
+    assert "value >= 1" in output
+
+
+def test_relationship_detection_requires_whole_words_and_supports_plurals():
+    unrelated = FakePublicAPIs(docs_app_names=())
+    unrelated_namespace, _ = execute_onboarding("Give my playlist a friendly name.", unrelated)
+    assert unrelated_namespace["relation_context"] is False
+    assert unrelated.contact_calls == []
+    assert "phone" not in unrelated_namespace["access_tokens"]
+
+    related = FakePublicAPIs(docs_app_names=())
+    related_namespace, _ = execute_onboarding("Request payments from my friends.", related)
+    assert related_namespace["relation_context"] is True
+    assert related_namespace["relation_terms"] == {"friend"}
+    assert "phone" in related_namespace["access_tokens"]
+    assert related.contact_calls
+
+
 def test_relevant_app_alias_filter_avoids_unrelated_logins():
     apis = FakePublicAPIs(docs_app_names=("file_system", "gmail", "spotify"))
 

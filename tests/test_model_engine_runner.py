@@ -166,6 +166,7 @@ async def test_thinking_can_be_disabled_and_prompt_reports_remaining_time():
     assert "Do not repeat a read" in client.instructions
     assert "After requested mutations and final verification" in client.instructions
     assert "ACTION as the first characters" in client.code_instructions
+    assert "one short, closed fenced Python code block" in client.code_instructions
     assert client._public_settings()["thinking"] is False
     assert prompt["remaining_episode_seconds"] == 12.3
     assert prompt["task"]["objective"] == "Print 42"

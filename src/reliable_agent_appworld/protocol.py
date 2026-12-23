@@ -299,6 +299,8 @@ if relation_context and "phone" in access_tokens:
         })
 ''' if authenticate else ""
     code = f'''# Deterministic public API onboarding; no private data is accessed.
+import re
+
 objective = {json.dumps(objective, ensure_ascii=False)}
 file_path_hint = {repr(file_path_hint)}
 phone_message_hint = {repr(phone_message_hint)}
@@ -373,9 +375,23 @@ if phone_message_hint and "phone" not in mentioned:
     mentioned.append("phone")
 if mentioned:
     app_names = mentioned
+relation_aliases = {{
+    "roommate": ("roommate", "roommates"),
+    "family": ("family", "families"),
+    "friend": ("friend", "friends"),
+    "coworker": ("coworker", "coworkers"),
+    "sibling": ("sibling", "siblings"),
+    "parent": ("parent", "parents"),
+    "spouse": ("spouse", "spouses"),
+    "wife": ("wife", "wives"),
+    "husband": ("husband", "husbands"),
+}}
 relation_terms = {{
-    word for word in ("roommate", "family", "friend", "coworker", "sibling", "parent", "spouse", "wife", "husband")
-    if word in objective_lower
+    term for term, variants in relation_aliases.items()
+    if any(
+        re.search(r"\\b" + re.escape(variant) + r"\\b", objective_lower)
+        for variant in variants
+    )
 }}
 relation_context = bool(relation_terms)
 if relation_context:
