@@ -140,73 +140,8 @@ _CREDENTIAL_NAME = re.compile(
 )
 
 
-_READ_API_PREFIXES = ("show_", "search_", "list_", "get_")
-
-
-def _api_call_signature(node: ast.AST) -> tuple[tuple | None, bool] | None:
-    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
-        return None
-    function = node.func
-    receiver = function.value
-    if not isinstance(receiver, ast.Attribute) or not isinstance(receiver.value, ast.Name):
-        return None
-    if receiver.value.id != "apis":
-        return None
-    is_read = function.attr.startswith(_READ_API_PREFIXES)
-    if any(isinstance(argument, ast.Starred) for argument in node.args) or any(
-        keyword.arg is None for keyword in node.keywords
-    ):
-        return None, is_read
-    for keyword in node.keywords:
-        if keyword.arg not in {"page_index", "page_limit"}:
-            continue
-        try:
-            ast.literal_eval(keyword.value)
-        except (TypeError, ValueError):
-            return None, is_read
-    arguments = tuple(ast.dump(argument, include_attributes=False) for argument in node.args)
-    keywords = tuple(
-        sorted(
-            (keyword.arg, ast.dump(keyword.value, include_attributes=False))
-            for keyword in node.keywords
-            if keyword.arg != "access_token"
-        )
-    )
-    return (receiver.attr, function.attr, arguments, keywords), is_read
-
-
-def _api_call_signatures(tree: ast.Module) -> list[tuple[tuple | None, bool]]:
-    return [
-        call
-        for node in ast.walk(tree)
-        if (call := _api_call_signature(node)) is not None
-    ]
-
-
-def _successful_read_counts(state: TaskState) -> dict[tuple, int]:
-    counts: dict[tuple, int] = {}
-    for attempt in state.attempts:
-        code = attempt.action.arguments.get("code")
-        if not isinstance(code, str):
-            continue
-        try:
-            tree = ast.parse(code)
-        except SyntaxError:
-            continue
-        if not attempt.results or not all(result.status == "ok" for result in attempt.results):
-            continue
-        for signature, is_read in _api_call_signatures(tree):
-            if not is_read:
-                if signature is None or signature[1] not in {"login", "complete_task"}:
-                    counts.clear()
-                continue
-            if signature is not None:
-                counts[signature] = counts.get(signature, 0) + 1
-    return counts
-
-
 def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None:
-    """Reject unsafe code and warn on repeated successful read patterns."""
+    """Reject invalid action-only completion, raw-requester, and credential-printing code."""
     code = decision.action.arguments.get("code")
     if not isinstance(code, str):
         return
@@ -214,17 +149,6 @@ def appworld_validate_action(state: TaskState, decision: ActionDecision) -> None
         tree = ast.parse(code)
     except SyntaxError:
         return
-    calls = _api_call_signatures(tree)
-    reads = [signature for signature, is_read in calls if is_read and signature is not None]
-    ambiguous = any(signature is None for signature, _ in calls)
-    if reads and not ambiguous and all(is_read for _, is_read in calls):
-        read_counts = _successful_read_counts(state)
-        if all(read_counts.get(signature, 0) >= 2 for signature in reads):
-            state.validation_feedback.append(
-                "Repeated read-only API call patterns already succeeded twice. Reuse prior observations "
-                "and persistent variables when they contain the needed data; continue only when new "
-                "arguments, filters, or verification needs intentionally request new data."
-            )
     try:
         public_input = json.loads(state.task.input)
         objective = public_input.get("instruction")

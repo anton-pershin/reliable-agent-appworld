@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from typing import Literal
 
 import pytest
 from pydantic_ai.exceptions import RunTimedOut
@@ -437,52 +436,3 @@ def test_action_policy_allows_fixed_status_and_domain_output():
     state = TaskState(task=task())
     appworld_validate_action(state, action("print('Token saved for Spotify')"))
     appworld_validate_action(state, action("print(apis.spotify.show_profile())"))
-
-
-def read_attempt(call_id: str, code: str, *, status: Literal["ok", "error"] = "ok") -> ActionAttempt:
-    return ActionAttempt(
-        call_id=call_id,
-        action=ActionRequest(name="execute_code", arguments={"code": code}),
-        results=[ActionResult(status=status, observation={"output": "public observation"})],
-    )
-
-
-def test_repeated_loop_read_warns_without_changing_action() -> None:
-    code = "details = [apis.file_system.show_file(file_path=item) for item in files]\nprint(details)"
-    state = TaskState(task=task())
-    state.record_attempt(read_attempt("call-1", code))
-    state.record_attempt(read_attempt("call-2", code))
-    decision = action(code)
-
-    appworld_validate_action(state, decision)
-
-    assert decision.action.arguments["code"] == code
-    assert any("Repeated read" in item for item in state.validation_feedback)
-
-
-def test_dynamic_pagination_and_failed_reads_do_not_warn() -> None:
-    pagination = "page = apis.venmo.show_transactions(page_index=page_index)\nprint(page)"
-    state = TaskState(task=task())
-    state.record_attempt(read_attempt("call-1", pagination))
-    state.record_attempt(read_attempt("call-2", pagination))
-    appworld_validate_action(state, action(pagination))
-    assert not any("Repeated read" in item for item in state.validation_feedback)
-
-    code = "print(apis.simple_note.show_note(note_id=1))"
-    failed = TaskState(task=task())
-    failed.record_attempt(read_attempt("call-1", code))
-    failed.record_attempt(read_attempt("call-2", code, status="error"))
-    appworld_validate_action(failed, action(code))
-    assert not any("Repeated read" in item for item in failed.validation_feedback)
-
-
-def test_successful_mutation_resets_repeated_read_history() -> None:
-    code = "print(apis.simple_note.show_note(note_id=1))"
-    state = TaskState(task=task())
-    state.record_attempt(read_attempt("call-1", code))
-    state.record_attempt(read_attempt("call-2", code))
-    state.record_attempt(
-        read_attempt("call-3", "apis.simple_note.delete_note(note_id=1)")
-    )
-    appworld_validate_action(state, action(code))
-    assert not any("Repeated read" in item for item in state.validation_feedback)
