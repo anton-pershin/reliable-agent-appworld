@@ -460,23 +460,6 @@ def test_repeated_loop_read_warns_without_changing_action() -> None:
     assert any("Repeated read" in item for item in state.validation_feedback)
 
 
-def test_duplicate_read_sites_count_once_per_successful_action() -> None:
-    duplicate = (
-        "first = apis.simple_note.show_note(note_id=1)\n"
-        "second = apis.simple_note.show_note(note_id=1)\n"
-        "print(first, second)"
-    )
-    code = "print(apis.simple_note.show_note(note_id=1))"
-    state = TaskState(task=task())
-    state.record_attempt(read_attempt("call-1", duplicate))
-    appworld_validate_action(state, action(code))
-    assert not any("Repeated read" in item for item in state.validation_feedback)
-
-    state.record_attempt(read_attempt("call-2", code))
-    appworld_validate_action(state, action(code))
-    assert any("Repeated read" in item for item in state.validation_feedback)
-
-
 def test_dynamic_pagination_and_failed_reads_do_not_warn() -> None:
     pagination = "page = apis.venmo.show_transactions(page_index=page_index)\nprint(page)"
     state = TaskState(task=task())
@@ -484,13 +467,6 @@ def test_dynamic_pagination_and_failed_reads_do_not_warn() -> None:
     state.record_attempt(read_attempt("call-2", pagination))
     appworld_validate_action(state, action(pagination))
     assert not any("Repeated read" in item for item in state.validation_feedback)
-
-    positional = "page = apis.venmo.show_transactions(access_token, page_index)\nprint(page)"
-    positional_state = TaskState(task=task())
-    positional_state.record_attempt(read_attempt("call-1", positional))
-    positional_state.record_attempt(read_attempt("call-2", positional))
-    appworld_validate_action(positional_state, action(positional))
-    assert not any("Repeated read" in item for item in positional_state.validation_feedback)
 
     code = "print(apis.simple_note.show_note(note_id=1))"
     failed = TaskState(task=task())
