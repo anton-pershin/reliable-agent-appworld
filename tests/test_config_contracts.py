@@ -445,6 +445,7 @@ def test_public_config_is_json_safe_and_excludes_credentials(monkeypatch):
         ("model_retries", 11),
         ("output_retries", -1),
         ("max_observation_chars", 99),
+        ("max_trimmed_observation_chars", 99),
         ("max_history_chars", 999),
     ],
 )

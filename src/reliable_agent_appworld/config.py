@@ -48,6 +48,7 @@ class AgentConfig(ContractModel):
     decision_reserve_seconds: float = Field(default=35, ge=0, allow_inf_nan=False)
 
     max_observation_chars: int = Field(default=12000, ge=100)
+    max_trimmed_observation_chars: int = Field(default=800, ge=100)
     max_history_chars: int = Field(default=24000, ge=1000)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_payload_chars: int = Field(default=2000, ge=0)
@@ -124,6 +125,7 @@ def load_config(argv: Sequence[str] | None = None) -> AgentConfig:
         "output_retries",
         "action_budget",
         "max_observation_chars",
+        "max_trimmed_observation_chars",
         "max_history_chars",
         "log_payload_chars",
         "max_log_bytes",

@@ -489,6 +489,36 @@ async def test_history_trims_old_observations_then_whole_entries():
     assert any(event["event"] == "context_trimmed" for event in events(stream))
 
 
+async def test_history_trimming_retains_compact_source_observations():
+    cfg = config(
+        max_history_chars=2500,
+        max_observation_chars=400,
+        max_trimmed_observation_chars=150,
+    )
+    event_logger, _ = logger(cfg)
+    client = PydanticAIModelClient(cfg, event_logger, FunctionModel(lambda *_: None))
+    state = TaskState(task=task())
+    for index in range(1, 7):
+        state.attempts.append(
+            ActionAttempt(
+                call_id=f"call-{index}",
+                action=action().action,
+                results=[
+                    ActionResult(
+                        status="ok",
+                        observation={"output": f"source-{index}-" + "x" * 1000 + "-end"},
+                    )
+                ],
+            )
+        )
+
+    history = json.dumps(client.public_history(state))
+
+    assert state.history_trimmed
+    assert "source-4" in history
+    assert "truncated_json" in history
+
+
 def test_attempt_truncation_preserves_structure_error_and_unicode_traceback_tail():
     cfg = config(max_observation_chars=240)
     event_logger, _ = logger(cfg)
