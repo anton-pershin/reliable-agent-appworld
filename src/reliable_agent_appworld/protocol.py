@@ -157,6 +157,11 @@ def _api_call_signature(node: ast.AST) -> tuple[tuple | None, bool] | None:
         keyword.arg is None for keyword in node.keywords
     ):
         return None, is_read
+    for argument in node.args:
+        try:
+            ast.literal_eval(argument)
+        except (TypeError, ValueError):
+            return None, is_read
     for keyword in node.keywords:
         if keyword.arg not in {"page_index", "page_limit"}:
             continue
@@ -195,13 +200,16 @@ def _successful_read_counts(state: TaskState) -> dict[tuple, int]:
             continue
         if not attempt.results or not all(result.status == "ok" for result in attempt.results):
             continue
+        attempt_reads: set[tuple] = set()
         for signature, is_read in _api_call_signatures(tree):
             if not is_read:
                 if signature is None or signature[1] not in {"login", "complete_task"}:
                     counts.clear()
+                    attempt_reads.clear()
                 continue
-            if signature is not None:
+            if signature is not None and signature not in attempt_reads:
                 counts[signature] = counts.get(signature, 0) + 1
+                attempt_reads.add(signature)
     return counts
 
 
