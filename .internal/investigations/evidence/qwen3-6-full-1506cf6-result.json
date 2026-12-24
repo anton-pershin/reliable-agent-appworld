@@ -1,0 +1,36 @@
+{
+  "run_id": "20261223T112217-373933Z-ef008f2fc770",
+  "validation_scope": "full",
+  "run_status": "completed",
+  "solution_commit": "1506cf66a11dbec0b46587a914433db8d3567884",
+  "verified_commit": "1506cf66a11dbec0b46587a914433db8d3567884",
+  "validator_commit": "96e8f174b489c3ba9139ff23b32a861a18afb3fb",
+  "acceptance_contract_revision_from_git": "96e8f174b489c3ba9139ff23b32a861a18afb3fb",
+  "profile": "appworld_qwen3_6_27b",
+  "max_output_tokens": 4096,
+  "episodes": 630,
+  "successful": 240,
+  "success_rate": 0.38095238095238093,
+  "completed_unsuccessful": 26,
+  "stopped": 364,
+  "invalid_error_flags": 0,
+  "stop_causes": {
+    "connection_failures": 348,
+    "deadline_timeouts": 7,
+    "output_token_limits": 4,
+    "output_contract_failures": 1,
+    "other": 4
+  },
+  "repeats": {
+    "repeat_1": {"episodes": 315, "successful": 174, "success_rate": 0.5523809523809524},
+    "repeat_2": {"episodes": 315, "successful": 66, "success_rate": 0.20952380952380953}
+  },
+  "criteria": {
+    "AC1": {"status": "valid", "success_rate": 0.38095238095238093, "threshold": 0.95},
+    "AC2": {"status": "accepted", "precision": 1.0, "recall": 0.9333333333333333},
+    "AC3": {"status": "valid", "repeat_success_range": 0.34285714285714286, "threshold": 0.05},
+    "AC7": {"status": "accepted", "timely_response_rate": 1.0}
+  },
+  "user_merge_gate": {"threshold_exclusive": 0.60, "actual": 0.38095238095238093, "passed": false},
+  "assessment": "The completed full run is valid but not accepted. It does not meet the user's merge-readiness gate. A major serving outage produced 348 connection stops and repeat-2 degradation, so task-solving quality and serving reliability must be distinguished in any follow-up."
+}

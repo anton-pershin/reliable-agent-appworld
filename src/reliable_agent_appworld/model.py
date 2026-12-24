@@ -63,7 +63,8 @@ class PydanticAIModelClient:
         self.instructions = files("reliable_agent_appworld").joinpath("prompts/react.txt").read_text()
         self.code_instructions = self.instructions.replace(
             "Return ActionDecision for exactly one next action, or FinalDecision when no more action is appropriate.",
-            "Return ACTION followed by one fenced Python code block for the next execute_code action, "
+            "Return ACTION as the first characters, followed immediately by one short, closed "
+            "fenced Python code block for the next execute_code action, "
             "or FINAL followed by one JSON object when no more action is appropriate.",
         ).replace(
             "Afterward, return FinalDecision with completed=true and self-assessment.",
