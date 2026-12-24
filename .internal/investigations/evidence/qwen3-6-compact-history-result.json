@@ -1,0 +1,16 @@
+{
+  "run_id": "20261223T081057-910634Z-d092ece4b9fa",
+  "solution_commit": "507d38183752430c10b46fc63b253bf8f38eab1d",
+  "validator_commit": "96e8f174b489c3ba9139ff23b32a861a18afb3fb",
+  "episodes": 8,
+  "successful": 3,
+  "completed_unsuccessful": 1,
+  "stopped": 4,
+  "comparison": {
+    "pending_plan_only_stopped": 3,
+    "compact_history_stopped": 4,
+    "pending_plan_only_successful": 3,
+    "compact_history_successful": 3
+  },
+  "assessment": "Compact observation retention did not improve stop count or task success and was reverted. Static review found no implementation blocker, but the live mechanism was not beneficial on this population."
+}
